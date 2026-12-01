@@ -1,4 +1,4 @@
-import { validateSettings } from '../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
+import { validateNote, validateSettings } from '../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
 import { standardCharges, validateEvent } from '../../backend/strapi/src/api/rhp-finance/services/domain.mjs';
 
 export const LOCAL_REVIEW = import.meta.env.DEV && import.meta.env.VITE_FINANCE_LIVE !== 'true';
@@ -59,15 +59,30 @@ export function appendEvent(memberKey, event, requestId) {
   });
 }
 
-export async function saveMemberSettings(memberKey, input) {
-  const data = validateSettings(input);
-  if (!LOCAL_REVIEW) return request(`/${encodeURIComponent(memberKey)}/settings`, data);
+function updateLocalMember(memberKey, update) {
   const mutate = () => {
     const key = storageKey + '-settings';
     const settings = JSON.parse(localStorage.getItem(key) || '{}');
-    settings[memberKey] = { ...settings[memberKey], ...data };
+    settings[memberKey] = { ...settings[memberKey], ...update(settings[memberKey] || {}) };
     localStorage.setItem(key, JSON.stringify(settings));
     return { member: { documentId: memberKey, ...settings[memberKey] } };
   };
   return navigator.locks ? navigator.locks.request(storageKey, mutate) : mutate();
+}
+
+export async function saveMemberSettings(memberKey, input) {
+  const data = validateSettings(input);
+  if (!LOCAL_REVIEW) return request(`/${encodeURIComponent(memberKey)}/settings`, data);
+  return updateLocalMember(memberKey, () => data);
+}
+
+export async function saveMemberNote(memberKey, input) {
+  const note = validateNote(input);
+  if (!LOCAL_REVIEW) return request(`/${encodeURIComponent(memberKey)}/note`, { note, previousNote: input.previousNote });
+  await updateLocalMember(memberKey, member => {
+    const current = member.Note ?? input.previousNote;
+    if (current !== input.previousNote && current !== note) throw Error('These notes changed in another tab. Refresh accounts before editing again.');
+    return { Note: note };
+  });
+  return { note };
 }
