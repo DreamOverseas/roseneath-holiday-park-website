@@ -536,7 +536,13 @@ export default function Dog() {
         {membershipView === 'finance' ? <>
           {loading && <p role="status">Loading memberships…</p>}
           {dataError && <p role="alert" className="text-red-700">{dataError}</p>}
-          <FinanceDepartment sessionToken={sessionToken} members={memberships.filter(m => ['Annual', 'Permanent'].includes(getDisplayTenantType(m)))} onEditMember={member => { setSelectedMember(member); setShowDetailModal(true); }} />
+          <FinanceDepartment sessionToken={sessionToken}
+            members={memberships.filter(m => ['Annual', 'Permanent'].includes(getDisplayTenantType(m)))}
+            onEditMember={member => {
+              setSelectedMember({ ...memberships.find(row => row.documentId === member.documentId), ...member });
+              setShowDetailModal(true);
+            }}
+            onNoteSaved={(memberKey, note) => setMemberships(prev => prev.map(member => member.documentId === memberKey ? { ...member, Note: note } : member))} />
         </> : <>
         {showColumnSelector && (
           <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">

@@ -2,6 +2,13 @@ import { tenantId, PERIODS } from './domain.mjs';
 
 export const DEBT_FIELDS = { A: 'OutstandingDebtA', B: 'OutstandingDebtB', C: 'OutstandingDebtC' };
 export const SETTINGS_FIELDS = ['TenantId', ...Object.values(DEBT_FIELDS)];
+export const MAX_NOTE_LENGTH = 20000;
+
+export function validateNote(input) {
+  if (typeof input?.note !== 'string' || typeof input.previousNote !== 'string') throw Error('A tenant note and its previous value are required.');
+  if (input.note.length > MAX_NOTE_LENGTH) throw Error(`Tenant notes must be ${MAX_NOTE_LENGTH.toLocaleString('en-AU')} characters or fewer.`);
+  return input.note.replace(/\r\n?/g, '\n');
+}
 export function debtCents(member, period) {
   const value = member?.[DEBT_FIELDS[period]];
   return value === null || value === undefined || value === '' ? (PERIODS[period].expected ?? 0) : Math.round(Number(value) * 100);

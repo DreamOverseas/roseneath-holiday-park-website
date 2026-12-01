@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { PERIODS, METHODS, ACCOUNT_STATUSES, REVIEW_STATUSES, ACCOUNT_TAGS, centsFromInput, displayDate, money, summarize, todaySydney } from '../../../backend/strapi/src/api/rhp-finance/services/domain.mjs';
 import { transactionAmount, balancePosition, displayBalance, periodDebt, totalOutstandingDebt } from '../../finance/presentation.mjs';
-import { DEBT_FIELDS, memberTenantId, defaultSettings } from '../../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
-import { saveMemberSettings, LOCAL_REVIEW, appendEvent, loadFinance, openAccount, reviewMembers, setFinanceToken } from '../../finance/store';
+import { DEBT_FIELDS, MAX_NOTE_LENGTH, memberTenantId, defaultSettings } from '../../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
+import { saveMemberNote, saveMemberSettings, LOCAL_REVIEW, appendEvent, loadFinance, openAccount, reviewMembers, setFinanceToken } from '../../finance/store';
 import '../../Css/FinanceDepartment.css';
 import BankImportReview from './BankImportReview';
 
@@ -35,10 +35,12 @@ function downloadStatement(member, summary, records) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function FinanceDepartment({ members = [], onEditMember, standalone = false, sessionToken = '' }) {
+export default function FinanceDepartment({ members = [], onEditMember, onNoteSaved, standalone = false, sessionToken = '' }) {
   const [accounts, setAccounts] = useState({});
   const [memberSettings, setMemberSettings] = useState({});
   const [settingsForm, setSettingsForm] = useState(null);
+  const [noteDraft, setNoteDraft] = useState(null);
+  const [noteError, setNoteError] = useState('');
   const [liveMembers, setLiveMembers] = useState([]);
   const [bankTransactions, setBankTransactions] = useState([]);
   const [selectedKey, setSelectedKey] = useState('');
@@ -60,11 +62,15 @@ export default function FinanceDepartment({ members = [], onEditMember, standalo
   const requestId = useRef(null);
   const savingRef = useRef(false);
   const formRef = useRef(null);
+  const dialogRef = useRef(null);
+  const noteEditRef = useRef(null);
+  const ledgerTitleId = useId();
   const baseSource = LOCAL_REVIEW ? (standalone ? reviewMembers : members) : liveMembers;
   const source = useMemo(() => baseSource.map(member => ({ ...member, ...memberSettings[member.documentId] })), [baseSource, memberSettings]);
   const tenants = useMemo(() => source.filter(m => ['Annual', 'Permanent'].includes(m.TenantType) && m.documentId)
     .sort((a, b) => String(a.SiteNumber || '').localeCompare(String(b.SiteNumber || ''), undefined, { numeric: true })), [source]);
   const selected = tenants.find(m => m.documentId === selectedKey);
+  const currentNote = selected?.Note ?? '';
   const records = accounts[selectedKey] || [];
   const summary = summarize(records);
   const opened = records.some(e => e.key === 'standard-2024');
@@ -81,13 +87,49 @@ export default function FinanceDepartment({ members = [], onEditMember, standalo
     return () => { cancelled = true; };
   }, [connected, revision, sessionToken]);
   useEffect(() => { if (form) formRef.current?.focus(); }, [form?.type]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, [selected?.documentId]);
 
   const visible = tenants.filter(m => {
     const s = accounts[m.documentId]?.length ? summarize(accounts[m.documentId]).status : 'Review';
     const searchable = [memberTenantId(m), m.SiteNumber, nameOf(m), otherPayer(m), m.Email, m.Email2, m.ContactString, m.Contact, m.ContactString2].join(' ').toLowerCase();
     return (type === 'All tenants' || m.TenantType === type) && (status === 'All statuses' || s === status) && searchable.includes(query.trim().toLowerCase());
   });
-  const chooseMember = member => { if (saving) return; setSelectedKey(member.documentId); setSettingsForm(null); setForm(null); setNotice(''); setError(''); requestId.current = null; };
+  const chooseMember = member => { if (saving) return; setSelectedKey(member.documentId); setSettingsForm(null); setNoteDraft(null); setNoteError(''); setForm(null); setNotice(''); setError(''); requestId.current = null; };
+  const closeLedger = () => {
+    if (savingRef.current) return false;
+    if (noteDraft !== null && noteDraft !== currentNote && !window.confirm('Discard unsaved tenant notes?')) return false;
+    dialogRef.current.close();
+    setSelectedKey('');
+    setForm(null);
+    setError('');
+    setNotice('');
+    return true;
+  };
+  const finishNoteEdit = () => {
+    setNoteDraft(null);
+    setNoteError('');
+    requestAnimationFrame(() => noteEditRef.current?.focus({ preventScroll: true }));
+  };
+  const saveNote = async event => {
+    event.preventDefault();
+    if (savingRef.current || !selected || noteDraft === currentNote) return;
+    const memberKey = selected.documentId;
+    savingRef.current = true; setSaving(true); setNoteError(''); setNotice('');
+    try {
+      const { note } = await saveMemberNote(memberKey, { note: noteDraft, previousNote: currentNote });
+      if (LOCAL_REVIEW) setMemberSettings(prev => ({ ...prev, [memberKey]: { ...prev[memberKey], Note: note } }));
+      else {
+        setLiveMembers(prev => prev.map(member => member.documentId === memberKey ? { ...member, Note: note } : member));
+        onNoteSaved?.(memberKey, note);
+      }
+      finishNoteEdit();
+      setNotice(LOCAL_REVIEW ? 'Tenant notes saved in this browser.' : 'Tenant notes saved.');
+    } catch (err) { setNoteError(err.message); }
+    finally { savingRef.current = false; setSaving(false); }
+  };
   const begin = type => { setForm(blankForm(type, summary)); setNotice(''); setError(''); requestId.current = null; };
   const update = (field, value) => { setForm(prev => ({ ...prev, [field]: value })); requestId.current = null; };
   const selectPeriod = period => { setForm(prev => ({ ...prev, period, ...(PERIODS[period] ? { periodStart: PERIODS[period].start || '', periodEnd: PERIODS[period].end } : {}) })); requestId.current = null; };
@@ -136,7 +178,8 @@ export default function FinanceDepartment({ members = [], onEditMember, standalo
     savingRef.current = true; setSaving(true); setError(''); setNotice('');
     try {
       const { member } = await saveMemberSettings(memberKey, settingsForm);
-      setMemberSettings(prev => ({ ...prev, [memberKey]: member }));
+      if (LOCAL_REVIEW) setMemberSettings(prev => ({ ...prev, [memberKey]: member }));
+      else setLiveMembers(prev => prev.map(row => row.documentId === memberKey ? { ...row, ...member } : row));
       setSettingsForm(null);
       setNotice(LOCAL_REVIEW ? 'Account settings saved in this browser for local review.' : 'Account settings saved to this membership.');
     } catch (err) { setError(err.message); }
@@ -176,8 +219,7 @@ export default function FinanceDepartment({ members = [], onEditMember, standalo
     {!connected && <form className="rhp-connect rhp-no-print" onSubmit={e => { e.preventDefault(); setFinanceToken(token.trim()); setToken(''); setConnected(true); }}><h3>Staff finance access</h3><p>Enter your finance access code to load protected accounts.</p><label className="rhp-field">Finance access code<input type="password" required autoComplete="off" value={token} onChange={e => setToken(e.target.value)} /></label><button className="rhp-primary">Connect</button></form>}
     {connected && !LOCAL_REVIEW && !sessionToken && <button className="rhp-no-print" disabled={saving} onClick={() => { setFinanceToken(''); setConnected(false); setLiveMembers([]); setAccounts({}); setSelectedKey(''); setForm(null); setError(''); }}>Disconnect finance</button>}
     {loading && <p role="status">Loading financial accounts…</p>}
-    {error && !form && <div className="rhp-error" role="alert">{error}</div>}
-    {notice && <div className="rhp-success rhp-no-print" role="status">{notice}</div>}
+    {error && !selected && <div className="rhp-error" role="alert">{error}</div>}
     {connected && !loading && <>
       <BankImportReview transactions={bankTransactions} members={tenants} />
       <div className="rhp-toolbar rhp-no-print">
@@ -185,24 +227,36 @@ export default function FinanceDepartment({ members = [], onEditMember, standalo
         <label className="rhp-field">Member type<select value={type} onChange={e => setType(e.target.value)}>{['All tenants', 'Annual', 'Permanent'].map(v => <option key={v}>{v}</option>)}</select></label>
         <label className="rhp-field">Account status<select value={status} onChange={e => setStatus(e.target.value)}>{['All statuses', ...ACCOUNT_STATUSES].map(v => <option key={v}>{v}</option>)}</select></label>
       </div>
-      <div className="rhp-table-wrap rhp-tenant-list rhp-no-print"><table><caption>{visible.length} tenants · Select an account to view its financial records</caption><thead><tr>{['Tenant ID / Site', 'Tenant / Other payer', 'Contact', 'Type', 'Status', 'Recorded balance', 'Next payment', ''].map((v, i) => <th key={i}>{v}</th>)}</tr></thead>
-        <tbody>{visible.map(member => {
+      <div className="rhp-table-wrap rhp-tenant-list rhp-no-print"><table role="table" aria-label="Tenants"><caption>{visible.length} tenants</caption><thead role="rowgroup"><tr role="row">{['Tenant ID / Site', 'Tenant / Other payer', 'Contact', 'Type', 'Status', 'Recorded balance', 'Next payment', 'Ledger'].map(v => <th key={v} scope="col" role="columnheader">{v}</th>)}</tr></thead>
+        <tbody role="rowgroup">{visible.map(member => {
           const events = accounts[member.documentId] || [];
           const info = summarize(events);
-          return <tr key={member.documentId} className={selectedKey === member.documentId ? 'rhp-selected' : ''}>
-            <td><strong>{memberTenantId(member)}</strong><small>Site {member.SiteNumber || '—'}</small></td>
-            <td><strong>{nameOf(member)}</strong><small>{otherPayer(member)}</small></td>
-            <td>{member.ContactString || member.Contact || '—'}<small>{member.Email || '—'}</small></td>
-            <td>{member.TenantType}</td><td><span className={statusClass(info.status)}>{info.status}</span></td>
-            <td className="rhp-money">{events.length ? displayBalance(info.balance) : 'Not opened'}<small>{info.historicalComplete ? 'History reconciled' : 'A total unknown'}</small></td>
-            <td>{displayDate(info.review?.nextPayment)}</td><td><button disabled={saving} aria-label={`View ${memberTenantId(member)} ${nameOf(member)}`} onClick={() => chooseMember(member)}>View ledger</button></td>
+          return <tr role="row" key={member.documentId} className={selectedKey === member.documentId ? 'rhp-selected' : ''}>
+            <td role="cell"><strong>{memberTenantId(member)}</strong><small>Site {member.SiteNumber || '—'}</small></td>
+            <td role="cell"><strong>{nameOf(member)}</strong><small>{otherPayer(member)}</small></td>
+            <td role="cell" className="rhp-tenant-contact">{member.ContactString || member.Contact || '—'}<small>{member.Email || '—'}</small></td>
+            <td role="cell">{member.TenantType}</td><td role="cell"><span className={statusClass(info.status)}>{info.status}</span></td>
+            <td role="cell" className="rhp-money"><span className="rhp-tenant-mobile-label" aria-hidden="true">Recorded balance</span>{events.length ? displayBalance(info.balance) : 'Not opened'}<small>{info.historicalComplete ? 'History reconciled' : 'A total unknown'}</small></td>
+            <td role="cell"><span className="rhp-tenant-mobile-label" aria-hidden="true">Next payment</span>{displayDate(info.review?.nextPayment)}</td><td role="cell" className="rhp-tenant-ledger"><button disabled={saving} aria-haspopup="dialog" aria-label={`View ledger for ${memberTenantId(member)} ${nameOf(member)}`} onClick={() => chooseMember(member)}>View ledger</button></td>
           </tr>;
         })}</tbody></table>{!visible.length && <p className="rhp-empty">No annual or permanent tenants match these filters.</p>}</div>
-      {!selected && <div className="rhp-empty rhp-no-print">Select a tenant above to open their account summary and transaction history.</div>}
-      {selected && <article className="rhp-account" aria-label={`Account for ${memberTenantId(selected)}`}>
-        <header className="rhp-account-heading"><div><p className="rhp-eyebrow">{memberTenantId(selected)} · SITE {selected.SiteNumber}</p><h3>{nameOf(selected)}</h3><p>{selected.TenantType} · Other payer: {otherPayer(selected)}</p></div><span className={statusClass(summary.status)}>{summary.status}</span>
-          <div className="rhp-actions rhp-no-print"><label className="rhp-field">Set account status<select aria-label="Set tenant account status" disabled={saving} value={summary.review?.status || 'Automatic'} onChange={e => changeStatus(e.target.value)}>{REVIEW_STATUSES.map(v => <option key={v}>{v}</option>)}</select>{savingStatus && <small role="status">Saving status…</small>}</label>{onEditMember && <button disabled={saving} onClick={() => onEditMember(selected)}>Member details</button>}<button disabled={!records.length} onClick={() => downloadStatement(selected, summary, records)}>Export statement</button><button disabled={!records.length} onClick={() => window.print()}>Print / PDF</button></div></header>
+      {selected && <dialog className="rhp-ledger-dialog" ref={dialogRef} aria-labelledby={ledgerTitleId}
+        onCancel={event => { event.preventDefault(); closeLedger(); }}>
+        <article className="rhp-account">
+        <header className="rhp-account-heading"><div><p className="rhp-eyebrow">{memberTenantId(selected)} · SITE {selected.SiteNumber}</p><h3 id={ledgerTitleId}>{nameOf(selected)}</h3><p>{selected.TenantType} · Other payer: {otherPayer(selected)}</p></div><button type="button" className="rhp-no-print rhp-ledger-close" disabled={saving} onClick={closeLedger}>Close ledger</button></header>
+        <div className="rhp-actions rhp-ledger-actions rhp-no-print"><span className={statusClass(summary.status)}>{summary.status}</span><label className="rhp-field">Set account status<select aria-label="Set tenant account status" disabled={saving} value={summary.review?.status || 'Automatic'} onChange={e => changeStatus(e.target.value)}>{REVIEW_STATUSES.map(v => <option key={v}>{v}</option>)}</select>{savingStatus && <small role="status">Saving status…</small>}</label>{onEditMember && <button disabled={saving} onClick={() => { if (closeLedger()) onEditMember(selected); }}>Member details</button>}<button disabled={!records.length} onClick={() => downloadStatement(selected, summary, records)}>Export statement</button><button disabled={!records.length} onClick={() => window.print()}>Print / PDF</button></div>
+        {error && !form && <div className="rhp-error" role="alert">{error}</div>}
+        {notice && <div className="rhp-success rhp-no-print" role="status">{notice}</div>}
         {duplicateSite && <p className="rhp-banner">More than one membership uses this site. This ledger belongs only to {nameOf(selected)} (member {selected.documentId}).</p>}
+        <section className="rhp-tenant-notes rhp-no-print">
+          <div className="rhp-section-heading"><h4>Tenant notes</h4>{noteDraft === null && <button type="button" ref={noteEditRef} disabled={saving} onClick={() => { setNoteDraft(currentNote); setNotice(''); }}>Edit notes</button>}</div>
+          {noteDraft === null ? <p className="rhp-note-text">{currentNote || 'No notes recorded.'}</p> :
+            <form onSubmit={saveNote}>
+              {noteError && <div className="rhp-error" role="alert">{noteError}</div>}
+              <label className="rhp-field">Notes<textarea autoFocus rows={5} maxLength={MAX_NOTE_LENGTH} disabled={saving} value={noteDraft} onChange={event => setNoteDraft(event.target.value)} /></label>
+              <div className="rhp-actions"><button className="rhp-primary" type="submit" disabled={saving || noteDraft === currentNote}>{saving ? 'Saving…' : 'Save notes'}</button><button type="button" disabled={saving} onClick={finishNoteEdit}>Cancel</button></div>
+            </form>}
+        </section>
         <div className="rhp-account-grid"><aside className="rhp-summary"><h4>Account summary</h4>
           <p>Tenant ID: <strong>{memberTenantId(selected)}</strong></p>
           <button className="rhp-no-print" disabled={saving} onClick={() => { setSettingsForm(defaultSettings(selected)); setError(''); setNotice(''); }}>Edit account settings</button>
@@ -248,7 +302,7 @@ export default function FinanceDepartment({ members = [], onEditMember, standalo
           <details className="rhp-audit"><summary>Account status, allocation & verification history ({records.filter(e => ['Review', 'Verify', 'Allocate'].includes(e.type)).length})</summary>{records.filter(e => ['Review', 'Verify', 'Allocate'].includes(e.type)).map(e => <div key={e.key}><strong>{e.type}{e.status ? ` · ${e.status}` : ''}{e.type === 'Allocate' ? ` · ${PERIODS[e.period]?.title || 'Unassigned'}` : ''}</strong><p>{e.description}</p><small>{e.actor} · {displayDate(e.recordedAt)}{e.type === 'Review' ? ` · A history: ${e.historicalComplete ? 'complete' : 'incomplete'} · Next payment: ${displayDate(e.nextPayment)}` : ` · Entry: ${e.targetKey}`}</small></div>)}</details>
         </div></div>
         <footer className="rhp-legend">{[['Current', 'Reconciled, no amount outstanding'], ['Review', 'Incomplete history, unverified or staff review'], ['Overdue', 'Reconciled account with past-due charges'], ['Disputed', 'Amount disputed'], ['Arrangement', 'Payment arrangement recorded']].map(([label, text]) => <span key={label}><span className={statusClass(label)}>{label}</span> {text}</span>)}</footer>
-      </article>}
+        </article></dialog>}
     </>}
   </section>;
 }

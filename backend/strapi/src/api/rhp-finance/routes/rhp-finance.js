@@ -6,6 +6,7 @@ module.exports = { routes: [
   { method: 'GET', path: '/rhp-admin/platforms', handler: 'portal-auth.platforms', config },
   { method: 'GET', path: '/rhp-finance', handler: 'rhp-finance.list', config },
   { method: 'POST', path: '/rhp-finance/:memberKey/settings', handler: 'rhp-finance.settings', config },
+  { method: 'POST', path: '/rhp-finance/:memberKey/note', handler: 'rhp-finance.saveNote', config },
   { method: 'POST', path: '/rhp-finance/:memberKey/open', handler: 'rhp-finance.open', config },
   { method: 'POST', path: '/rhp-finance/:memberKey/events', handler: 'rhp-finance.append', config },
 ] };
