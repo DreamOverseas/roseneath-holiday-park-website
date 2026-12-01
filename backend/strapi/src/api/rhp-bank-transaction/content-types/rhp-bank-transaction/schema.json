@@ -11,7 +11,7 @@
     "debitCents": { "type": "integer", "required": true, "min": 0 },
     "creditCents": { "type": "integer", "required": true, "min": 0 },
     "balanceCents": { "type": "integer", "required": true },
-    "accountTag": { "type": "enumeration", "enum": ["Trust", "Management"], "required": true },
+    "accountTag": { "type": "enumeration", "enum": ["Trust", "Management", "Xiaobai"], "required": true },
     "memberKey": { "type": "string" },
     "matchStatus": { "type": "enumeration", "enum": ["Matched", "Review"], "required": true },
     "matchReason": { "type": "text", "required": true },
