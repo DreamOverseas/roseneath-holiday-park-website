@@ -3,6 +3,60 @@ const assert = require('node:assert/strict');
 const controller = require('../backend/strapi/src/api/rhp-finance/controllers/rhp-finance');
 const uuid = '12345678-1234-1234-1234-123456789abc';
 
+test('finance notes save for one published tenant, preserve separate drafts and reject stale writes', async () => {
+  const rows = [
+    { id: 1, documentId: 'one', TenantType: 'Annual', Note: 'Draft text', publishedAt: null },
+    { id: 2, documentId: 'one', TenantType: 'Annual', Note: 'Original', publishedAt: '2026-11-01' },
+    { id: 3, documentId: 'two', TenantType: 'Permanent', Note: null, publishedAt: null },
+    { id: 4, documentId: 'two', TenantType: 'Permanent', Note: null, publishedAt: '2026-11-01' },
+    { id: 5, documentId: 'guest', TenantType: 'Guest', Note: 'Guest', publishedAt: '2026-11-01' },
+  ];
+  const previous = global.strapi;
+  let writes = 0;
+  global.strapi = { db: {
+    metadata: { get: () => ({ tableName: 'members' }) },
+    transaction: async fn => fn({ trx: () => ({ where() { return this; }, forUpdate() { return this; }, select: async () => [] }) }),
+    query: () => ({
+      findMany: async ({ where }) => rows.filter(row => row.documentId === where.documentId),
+      updateMany: async ({ where, data }) => {
+        writes++;
+        rows.filter(row => where.id.$in.includes(row.id)).forEach(row => Object.assign(row, data));
+      },
+    }),
+  } };
+  const ctx = (key, body) => ({
+    params: { memberKey: key }, request: { body }, set() {},
+    badRequest() { this.status = 400; }, notFound() { this.status = 404; }, conflict() { this.status = 409; },
+  });
+  try {
+    const note = ctx('one', { note: 'New\r\nline', previousNote: 'Original' });
+    await controller.saveNote(note);
+    assert.deepEqual(note.body, { note: 'New\nline' });
+    assert.deepEqual(rows.slice(0, 2).map(row => row.Note), ['Draft text', 'New\nline']);
+    await controller.saveNote(note);
+    assert.equal(writes, 1);
+    const stale = ctx('one', { note: 'Other change', previousNote: 'Original' });
+    await controller.saveNote(stale);
+    assert.equal(stale.status, 409);
+    const create = ctx('two', { note: 'Shared note', previousNote: '' });
+    await controller.saveNote(create);
+    const clear = ctx('two', { note: '', previousNote: 'Shared note' });
+    await controller.saveNote(clear);
+    assert.deepEqual(rows.slice(2, 4).map(row => row.Note), ['', '']);
+    assert.equal(writes, 3);
+    for (const key of ['guest', 'missing']) {
+      const request = ctx(key, { note: '', previousNote: '' });
+      await controller.saveNote(request);
+      assert.equal(request.status, 404);
+    }
+    const invalid = ctx('one', { note: { text: 'Unexpected' }, previousNote: '' });
+    await controller.saveNote(invalid);
+    assert.equal(invalid.status, 400);
+    const { routes } = require('../backend/strapi/src/api/rhp-finance/routes/rhp-finance');
+    assert.deepEqual(routes.find(route => route.handler === 'rhp-finance.saveNote').config.policies, ['api::rhp-finance.finance-staff']);
+  } finally { global.strapi = previous; }
+});
+
 test('membership settings persist across reloads and isolate draft/published copies by documentId', async () => {
   const rows = [
     { id: 1, documentId: 'one', TenantType: 'Annual', Note: 'Unpublished edit', publishedAt: null },
