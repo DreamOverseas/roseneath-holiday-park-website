@@ -2,8 +2,14 @@
 set -Eeuo pipefail
 umask 077
 
-stage=$(realpath "${1:?Usage: deploy-strapi-production.sh SOURCE [BANK_IMPORT_JSON]}")
+stage=$(realpath "${1:?Usage: deploy-strapi-production.sh SOURCE [BANK_IMPORT_JSON [refresh]]}")
 bank_import="${2:-}"
+importer=import-bank-transactions.cjs
+case "${3:-}" in
+  '') ;;
+  refresh) test -n "$bank_import"; importer=refresh-bank-transactions.cjs ;;
+  *) exit 2 ;;
+esac
 if [[ -n "$bank_import" ]]; then
   bank_import=$(realpath "$bank_import")
   test -s "$bank_import"
@@ -152,7 +158,7 @@ setfacl -m "d:u:$(id -un):rwx" "$work/db"
 candidate="$work/db/data.db"
 python3 "$db" backup "$backup/data.db" "$candidate"
 setfacl -m "u:$service_user:rw" "$candidate"
-for file in initialize-member-settings.cjs import-bank-transactions.cjs match-bank-import.mjs open-strapi-deploy-db.cjs check-strapi-production.cjs; do
+for file in initialize-member-settings.cjs "$importer" match-bank-import.mjs open-strapi-deploy-db.cjs check-strapi-production.cjs; do
   install -m 600 "$scripts/$file" "$work/scripts/$file"
   setfacl -m "u:$service_user:r--" "$work/scripts/$file"
 done
@@ -170,9 +176,13 @@ run_candidate "$work/scripts/initialize-member-settings.cjs" >"$backup/migration
 if [[ -n "$bank_import" ]]; then
   install -m 600 "$bank_import" "$work/import.json"
   setfacl -m "u:$service_user:r--" "$work/import.json"
-  run_candidate "$work/scripts/import-bank-transactions.cjs" "$work/import.json" >"$backup/import.log" 2>&1
-  run_candidate "$work/scripts/import-bank-transactions.cjs" "$work/import.json" >"$backup/import-repeat.log" 2>&1
-  grep -q '"bankCreated":0,"paymentsCreated":0' "$backup/import-repeat.log"
+  run_candidate "$work/scripts/$importer" "$work/import.json" >"$backup/import.log" 2>&1
+  run_candidate "$work/scripts/$importer" "$work/import.json" >"$backup/import-repeat.log" 2>&1
+  if [[ "$importer" == refresh-bank-transactions.cjs ]]; then
+    grep -q '^RHP_BANK_REFRESH_OK {"bankCreated":0,"paymentsCreated":0,"allocationsCreated":0,' "$backup/import-repeat.log"
+  else
+    grep -q '"bankCreated":0,"paymentsCreated":0' "$backup/import-repeat.log"
+  fi
 fi
 run_candidate "$work/scripts/check-strapi-production.cjs" --candidate >"$backup/candidate.log" 2>&1
 grep -q '^RHP_PRODUCTION_ROUTES_VERIFIED$' "$backup/candidate.log"

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { centsFromInput, tenantId, standardCharges, validateEvent, summarize, validDate } from '../backend/strapi/src/api/rhp-finance/services/domain.mjs';
+import { bankAccountPeriod, centsFromInput, tenantId, standardCharges, validateEvent, summarize, validDate } from '../backend/strapi/src/api/rhp-finance/services/domain.mjs';
 const require = createRequire(import.meta.url);
 const today = '2026-11-13';
 const seed = () => standardCharges().map(e => ({ ...e, recordedAt: '2026-11-13T01:00:00Z', actor: 'Test staff' }));
@@ -69,6 +69,15 @@ test('unassigned receipts retain bank tags and do not assume annual charges or a
   assert.equal(info.status, 'Review');
   assert.throws(() => validateEvent(payment({ period: 'bad' }), [], today));
   assert.throws(() => validateEvent(payment({ accountTag: 'Other' }), [], today));
+});
+
+test('import periods follow the source account and preserve missing statement pages', () => {
+  assert.deepEqual(['Trust', 'Management', 'Xiaobai', 'Other'].map(bankAccountPeriod), ['B', 'B', 'A', '']);
+  const source = { workbook: 'Bank.xlsm', sheet: 'xiao Bai account', row: 2, file: 'Statement', page: null, fingerprint: 'a'.repeat(64) };
+  const imported = record(payment({ accountTag: 'Xiaobai', period: 'A', source }), 'bank-xiaobai', []);
+  assert.equal(imported.source.page, null);
+  assert.equal(summarize([imported], today).periods.A.paid, 50000);
+  assert.throws(() => record(payment({ source: { ...source, page: 0 } })), /Invalid import source/);
 });
 
 test('allocation appends audit history, moves linked corrections and preserves account totals', () => {

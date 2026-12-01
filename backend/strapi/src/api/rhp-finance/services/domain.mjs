@@ -7,7 +7,9 @@ export const PERIODS = {
 export const METHODS = ['Bank transfer', 'Cash', 'Card', 'Cheque', 'Other'];
 export const ACCOUNT_STATUSES = ['Current', 'Overdue', 'Review', 'Arrangement', 'Disputed'];
 export const REVIEW_STATUSES = ['Automatic', ...ACCOUNT_STATUSES];
-export const ACCOUNT_TAGS = ['Trust', 'Management'];
+const BANK_PERIODS = { Trust: 'B', Management: 'B', Xiaobai: 'A' };
+export const ACCOUNT_TAGS = Object.keys(BANK_PERIODS);
+export const bankAccountPeriod = tag => Object.hasOwn(BANK_PERIODS, tag) ? BANK_PERIODS[tag] : '';
 export const TRANSACTION_TYPES = ['Charge', 'Payment', 'Credit', 'Refund'];
 const validPeriod = value => value === '' || Object.hasOwn(PERIODS, value);
 export function allocatedTransactions(records) {
@@ -78,7 +80,7 @@ export function validateEvent(input, records = [], today = todaySydney()) {
     const s = input.source;
     result.source = { workbook: requiredText(s.workbook, 'Source workbook', 200), sheet: requiredText(s.sheet, 'Source sheet', 100), row: s.row,
       file: requiredText(s.file, 'Source statement', 200), page: s.page, fingerprint: requiredText(s.fingerprint, 'Source fingerprint', 100) };
-    if (!Number.isSafeInteger(s.row) || s.row < 2 || !Number.isSafeInteger(s.page) || s.page < 1 || !/^[a-f0-9]{64}$/.test(s.fingerprint)) throw new Error('Invalid import source.');
+    if (!Number.isSafeInteger(s.row) || s.row < 2 || (s.page != null && (!Number.isSafeInteger(s.page) || s.page < 1)) || !/^[a-f0-9]{64}$/.test(s.fingerprint)) throw new Error('Invalid import source.');
   }
   if (type === 'Charge' || type === 'Credit') {
     const period = PERIODS[input.period];
