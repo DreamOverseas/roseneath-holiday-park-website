@@ -1,4 +1,4 @@
-.rhp-finance { --rhp-ink:#172742; --rhp-indigo:#4f46e5; color:var(--rhp-ink); background:#fff; border:1px solid #e2e8f0; border-radius:12px; margin:20px 0 28px; padding:24px; text-align:left; box-shadow:0 4px 18px #17274208; font-size:14px; }
+.rhp-finance { --rhp-ink:#172742; --rhp-indigo:#4f46e5; container-type:inline-size; min-width:0; color:var(--rhp-ink); background:#fff; border:1px solid #e2e8f0; border-radius:12px; margin:20px 0 28px; padding:24px; text-align:left; box-shadow:0 4px 18px #17274208; font-size:14px; }
 .rhp-finance * { box-sizing:border-box; }
 .rhp-finance h2 { font-size:26px; font-weight:750; margin:2px 0 6px; }
 .rhp-finance h3 { font-size:22px; font-weight:700; margin:4px 0 8px; }
@@ -25,7 +25,9 @@
 .rhp-field input,.rhp-field select,.rhp-field textarea { border:1px solid #cbd5e1; background:white; padding:10px 12px; border-radius:7px; color:#172742; width:100%; font-family:inherit; font-size:14px; font-weight:400; line-height:1.4; min-height:42px; }
 .rhp-field textarea { min-height:80px; resize:vertical; }
 .rhp-table-wrap { width:100%; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; }
-.rhp-tenant-list { max-height:390px; }
+.rhp-tenant-list { max-height:clamp(28rem,68svh,56rem); }
+.rhp-tenant-mobile-label { display:none; }
+.rhp-tenant-ledger button { white-space:nowrap; }
 .rhp-finance table { width:100%; border-collapse:collapse; font-size:13px; }
 .rhp-finance caption { caption-side:bottom; padding:12px 16px; color:#64748b; background:#f8fafc; }
 .rhp-finance th { background:#243857; color:#fff; font-size:11px; letter-spacing:.02em; font-weight:650; text-align:left; padding:13px 14px; white-space:nowrap; }
@@ -43,9 +45,19 @@
 .rhp-status-disputed { background:#ede9fe; color:#6d28d9; }
 .rhp-status-arrangement { background:#dbeafe; color:#1d4ed8; }
 .rhp-empty { text-align:center; color:#64748b; padding:30px 16px; }
-.rhp-account { margin-top:26px; border-top:1px solid #e2e8f0; padding-top:24px; }
-.rhp-account-heading .rhp-actions { margin-left:auto; }
+.rhp-ledger-dialog { width:min(94vw,86rem); max-width:none; max-height:calc(100dvh - 2rem); margin:auto; padding:0 24px 24px; overflow:auto; overscroll-behavior:contain; border:1px solid #cbd5e1; border-radius:14px; background:#fff; color:var(--rhp-ink); box-shadow:0 18px 60px #17274240; }
+.rhp-ledger-dialog::backdrop { background:#0f172a99; }
+html:has(.rhp-ledger-dialog[open]) { overflow:hidden; }
+.rhp-ledger-dialog .rhp-account-heading { position:sticky; z-index:2; top:0; display:grid; grid-template-columns:minmax(0,1fr) auto; background:#fff; padding:16px 0 12px; border-bottom:1px solid #e2e8f0; overflow-wrap:anywhere; }
+.rhp-finance .rhp-ledger-close { min-height:44px; white-space:nowrap; }
 .rhp-actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.rhp-ledger-actions { align-items:end; }
+.rhp-ledger-actions .rhp-status { align-self:center; }
+.rhp-ledger-actions .rhp-field { margin:0; }
+.rhp-tenant-notes { border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px; margin-bottom:18px; }
+.rhp-tenant-notes .rhp-section-heading { margin-bottom:8px; }
+.rhp-tenant-notes .rhp-section-heading h4,.rhp-tenant-notes .rhp-actions { margin-bottom:0; }
+.rhp-tenant-notes .rhp-note-text { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
 .rhp-account-grid { display:grid; grid-template-columns:290px minmax(0,1fr); gap:20px; }
 .rhp-summary { background:#f8fafc; border:1px solid #e2e8f0; padding:18px; border-radius:10px; align-self:start; }
 .rhp-period { padding:14px 0; border-bottom:1px solid #e2e8f0; }
@@ -76,6 +88,34 @@
 .rhp-audit { margin-top:20px; font-size:12px; color:#64748b; }.rhp-audit summary { cursor:pointer; font-weight:650; }.rhp-audit>div { padding:12px; border-bottom:1px solid #e2e8f0; }
 .rhp-legend { display:flex; flex-wrap:wrap; gap:12px 20px; margin-top:24px; padding-top:18px; border-top:1px solid #e2e8f0; font-size:11px; color:#64748b; }.rhp-legend>span { display:flex; gap:6px; align-items:center; }
 .rhp-connect { max-width:500px; padding:20px 0; }
-@media(max-width:1100px) { .rhp-account-grid { grid-template-columns:1fr; }.rhp-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }.rhp-summary>h4,.rhp-summary-note,.rhp-totals { grid-column:1 / -1; }.rhp-totals .rhp-balance { flex-direction:row; align-items:center; } }
-@media(max-width:640px) { .rhp-finance { padding:14px; }.rhp-finance h2 { font-size:22px; }.rhp-summary,.rhp-form-grid { display:block; }.rhp-toolbar { align-items:stretch; }.rhp-toolbar .rhp-field { flex:1; }.rhp-toolbar .rhp-search { flex-basis:100%; }.rhp-account-heading .rhp-actions { margin-left:0; } }
-@media print { body * { visibility:hidden; }.rhp-account,.rhp-account * { visibility:visible; }.rhp-account { position:absolute; left:0; top:0; width:100%; margin:0; padding:10px; border:0; }.rhp-no-print,.rhp-no-print * { display:none!important; }.rhp-account-grid { display:block; }.rhp-summary { display:block; }.rhp-table-wrap { overflow:visible; }.rhp-finance table { font-size:9px; table-layout:fixed; }.rhp-finance td,.rhp-finance th { padding:5px; white-space:normal; overflow-wrap:anywhere; }.rhp-finance .rhp-description { min-width:0; }.rhp-finance tr { break-inside:avoid; }.rhp-finance small { font-size:8px; }.rhp-legend { display:none; } }
+@media(max-width:1100px) { .rhp-account-grid { grid-template-columns:1fr; }.rhp-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }.rhp-summary>h4,.rhp-summary-note,.rhp-totals { grid-column:1 / -1; }.rhp-totals .rhp-balance { flex-direction:row; align-items:center; } }
+@container (max-width:54rem) {
+  .rhp-tenant-list { max-height:clamp(25rem,70svh,44rem); }
+  .rhp-tenant-list table,.rhp-tenant-list tbody { display:block; }
+  .rhp-tenant-list thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .rhp-tenant-list tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; padding:14px; border-bottom:1px solid #e2e8f0; }
+  .rhp-finance .rhp-tenant-list td { padding:0; border:0; white-space:normal; overflow-wrap:anywhere; }
+  .rhp-tenant-contact,.rhp-tenant-ledger { grid-column:1 / -1; }
+  .rhp-tenant-mobile-label { display:block; color:#475569; font-size:12px; font-weight:650; }
+  .rhp-tenant-ledger button { min-height:44px; width:100%; }
+  .rhp-tenant-list caption { display:block; }
+}
+@media(max-width:640px) {
+  .rhp-finance { padding:14px; }.rhp-finance h2 { font-size:22px; }
+  .rhp-ledger-dialog { width:100%; height:100dvh; max-height:none; padding:0 14px max(16px,env(safe-area-inset-bottom)); border:0; border-radius:0; }
+  .rhp-ledger-dialog .rhp-account-heading { padding-top:max(12px,env(safe-area-inset-top)); }
+  .rhp-ledger-dialog .rhp-account-heading h3 { font-size:19px; }
+  .rhp-summary,.rhp-form-grid { display:block; }
+  .rhp-toolbar { align-items:stretch; }.rhp-toolbar .rhp-field { flex:1 1 8rem; }.rhp-toolbar .rhp-search { flex-basis:100%; min-width:0; }
+  .rhp-ledger-dialog input,.rhp-ledger-dialog select,.rhp-ledger-dialog textarea,.rhp-toolbar input,.rhp-toolbar select { font-size:16px; }
+  .rhp-ledger-actions .rhp-field { flex:1 1 10rem; }.rhp-ledger-actions button { min-height:44px; }
+}
+@media print {
+  body:has(.rhp-ledger-dialog[open]) * { visibility:hidden; }
+  .rhp-ledger-dialog[open],.rhp-ledger-dialog[open] * { visibility:visible; }
+  .rhp-ledger-dialog[open] { position:absolute; inset:0 auto auto 0; width:100%; height:auto; max-height:none; margin:0; padding:10px; border:0; border-radius:0; box-shadow:none; overflow:visible; }
+  .rhp-ledger-dialog::backdrop { display:none; }
+  html:has(.rhp-ledger-dialog[open]) { overflow:visible; }
+  .rhp-ledger-dialog .rhp-account-heading { position:static; display:block; }
+  .rhp-no-print,.rhp-no-print * { display:none!important; }.rhp-account-grid,.rhp-summary { display:block; }.rhp-table-wrap { overflow:visible; }.rhp-finance table { font-size:9px; table-layout:fixed; }.rhp-finance td,.rhp-finance th { padding:5px; white-space:normal; overflow-wrap:anywhere; }.rhp-finance .rhp-description { min-width:0; }.rhp-finance tr { break-inside:avoid; }.rhp-finance small { font-size:8px; }.rhp-legend { display:none; }
+}
