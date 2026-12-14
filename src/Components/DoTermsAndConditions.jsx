@@ -37,7 +37,7 @@ const DoTermsAndConditions = ({ defaultLang = 'zh' }) => {
   3.3 用户违反了本网站的相关规则。
 
 第4条：有偿服务说明  
-用户在支付本网站服务费用时，须确认账户信息和操作选项。如因用户自身操作失误导致资金损失，本网站不承担任何责任。通过非法或非官方指定方式付款将不予保障，网站有权终止服务且不予退款。若服务因用户原因终止，已支付费用不予退还；若因平台方原因，则根据使用情况扣除费用后退款。
+用户在支付本网站服务费用时，须确认账户信息和操作选项。如因用户自身操作失误导致资金损失，本网站不承担任何责任。通过非法或非官方指定方式付款将不予保障，网站有权终止服务。因用户主动取消或改变主意而终止服务的，已支付费用不可退款。用户根据《澳大利亚消费者法》享有的权利不受影响。
 
 第5条：数据上传与使用说明  
 1、用户提交的个人信息、入住信息、照片或其他内容仅用于本网站的服务提供、客户支持或合法用途。  
@@ -94,7 +94,7 @@ Roseneath reserves the right to remove content or suspend access if:
 - Violation of service rules
 
 Article 4: Paid Services  
-Users must verify payment details before proceeding. The platform is not liable for errors due to incorrect input or unauthorized methods. Payments made via unofficial means are not guaranteed. If terminated by the user, no refund is issued. If terminated by the platform, unused amounts may be refunded after deduction.
+Users must verify payment details before proceeding. The platform is not liable for errors due to incorrect input or unauthorized methods. Payments made via unofficial means are not guaranteed. Fees are non-refundable if users cancel or change their minds. Users retain their rights under the Australian Consumer Law.
 
 Article 5: Data Submission and Use  
 1. Any data submitted (e.g., booking info, user photos, forms) will only be used for legitimate purposes such as service delivery and platform improvement.  
