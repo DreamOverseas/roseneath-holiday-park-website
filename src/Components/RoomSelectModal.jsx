@@ -39,12 +39,18 @@ const RoomSelectModal = ({ show, onHide, room, DBLink_LH }) => {
 
   if (!room) return null;
 
+  const selectedMapPoint = selectedOption?.mapPoint;
+  const sitePlanUrl = selectedMapPoint && room.Cover?.url
+    ? new URL(room.Cover.url, import.meta.env.VITE_CMS_ENDPOINT).href
+    : null;
   const selectedCoordinates = selectedOption ? getMapCoordinates(selectedOption) : null;
+  const selectedKey = selectedOption?.zone || selectedOption?.uuid;
 
   const handleBook = () => {
     if (!selectedOption) return;
 
-    window.open(`${DBLink_LH}?room_type=${selectedOption.uuid}`, '_blank', 'noopener,noreferrer');
+    const roomTypeId = selectedOption.uuid || room.RoomTypeID;
+    window.open(`${DBLink_LH}?room_type=${roomTypeId}`, '_blank', 'noopener,noreferrer');
     onHide();
   };
 
@@ -82,8 +88,9 @@ const RoomSelectModal = ({ show, onHide, room, DBLink_LH }) => {
             <div className="d-grid gap-2">
               {roomOptions.map((option) => (
                 <Button
-                  key={option.uuid}
-                  variant={selectedOption?.uuid === option.uuid ? "primary" : "outline-secondary"}
+                  key={option.zone || option.uuid}
+                  variant={selectedKey === (option.zone || option.uuid) ? "primary" : "outline-secondary"}
+                  aria-pressed={selectedKey === (option.zone || option.uuid)}
                   className="text-start"
                   onClick={() => {
                     setSelectedOption(option);
@@ -95,8 +102,34 @@ const RoomSelectModal = ({ show, onHide, room, DBLink_LH }) => {
               ))}
             </div>
           </Col>
-          <Col xs={12} md={8}>
-            {selectedCoordinates ? (
+          <Col
+            xs={12}
+            md={8}
+            className={sitePlanUrl ? "order-first order-md-last sticky-top align-self-start bg-white" : undefined}
+          >
+            {sitePlanUrl ? (
+              <a
+                className="d-block position-relative"
+                href={sitePlanUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img className="d-block w-100" src={sitePlanUrl} alt={selectedOption.name} />
+                <span
+                  aria-hidden="true"
+                  className="position-absolute rounded-circle border border-3 border-primary"
+                  style={{
+                    left: `${selectedMapPoint.x}%`,
+                    top: `${selectedMapPoint.y}%`,
+                    width: 'max(4%, 18px)',
+                    aspectRatio: '1',
+                    transform: 'translate(-50%, -50%)',
+                    boxShadow: '0 0 0 2px white',
+                    pointerEvents: 'none',
+                  }}
+                />
+              </a>
+            ) : selectedCoordinates ? (
               <>
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                   <span className="text-muted">
@@ -141,3 +174,4 @@ const RoomSelectModal = ({ show, onHide, room, DBLink_LH }) => {
 };
 
 export default RoomSelectModal;
+
