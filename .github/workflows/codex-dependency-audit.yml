@@ -24,6 +24,7 @@ jobs:
           npm outdated --json > /tmp/outdated-before.json || true
           npm audit fix --package-lock-only --ignore-scripts --json > /tmp/audit-fix.json || true
           npm update --package-lock-only --ignore-scripts --no-audit
+          npm install --package-lock-only --ignore-scripts --no-audit 'i18next@^26.3.4' '@fortawesome/react-fontawesome@^3.1.1' '@fortawesome/fontawesome-svg-core@^7' '@fortawesome/free-solid-svg-icons@^7'
           npm audit --json > /tmp/audit-after.json || true
           npm audit --omit=dev --json > /tmp/audit-production.json || true
           node --input-type=commonjs <<'NODE'
@@ -43,9 +44,22 @@ jobs:
           for (const [pkg, record] of Object.entries(outdated)) record.current ??= previousLock.packages['node_modules/' + pkg]?.version;
           console.log('OUTDATED-BEFORE', JSON.stringify(outdated));
           NODE
+          git hash-object package.json package-lock.json
           git diff --stat -- package.json package-lock.json
           git diff --binary -- package.json package-lock.json | gzip -n | base64 -w 512 | sed 's/^/LOCK_PATCH /'
           npm ci
           npm run test --if-present
           if test -f tests/strapi-deploy-db.test.py; then python3 tests/strapi-deploy-db.test.py; fi
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import i18next from 'i18next';
+          const load = async lng => JSON.parse((await readFile('public/locales/' + lng + '.json', 'utf8')).replace(/^\uFEFF/, ''));
+          const i18n = i18next.createInstance();
+          await i18n.init({lng:'en',fallbackLng:'en',resources:{en:{translation:await load('en')},zh:{translation:await load('zh')}}});
+          assert.match(i18n.t('stay_and_guide_content'), /Direct bookings are non-refundable/);
+          await i18n.changeLanguage('zh');
+          assert.match(i18n.t('stay_and_guide_content'), /直接预订不可退款/);
+          console.log('Localization smoke check passed in English and Chinese');
+          NODE
           npm run build
