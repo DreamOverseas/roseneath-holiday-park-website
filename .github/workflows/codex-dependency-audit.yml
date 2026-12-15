@@ -1,0 +1,51 @@
+name: Verify npm dependency updates
+on:
+  push:
+    branches: ['codex/dependency-audit-20261215']
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit, update and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --version
+          npm audit --json > /tmp/audit-before.json || true
+          npm outdated --json > /tmp/outdated-before.json || true
+          npm audit fix --package-lock-only --ignore-scripts --json > /tmp/audit-fix.json || true
+          npm update --package-lock-only --ignore-scripts --no-audit
+          npm audit --json > /tmp/audit-after.json || true
+          npm audit --omit=dev --json > /tmp/audit-production.json || true
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          function report(name) {
+            const audit = JSON.parse(fs.readFileSync('/tmp/' + name + '.json','utf8'));
+            if (!audit.metadata || !audit.vulnerabilities) throw Error('Audit report unavailable: ' + name);
+            const vulnerabilities = Object.fromEntries(Object.entries(audit.vulnerabilities).map(([pkg, v]) => [pkg, {severity:v.severity, direct:v.isDirect, range:v.range, fix:v.fixAvailable, via:v.via.map(a=>typeof a==='string'?a:[a.title,a.url,a.range])}]));
+            console.log(name.toUpperCase(), JSON.stringify({counts:audit.metadata.vulnerabilities,vulnerabilities}));
+          }
+          report('audit-before');
+          report('audit-after');
+          report('audit-production');
+          const outdated = JSON.parse(fs.readFileSync('/tmp/outdated-before.json','utf8') || '{}');
+          const {execFileSync} = require('node:child_process');
+          const previousLock = JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
+          for (const [pkg, record] of Object.entries(outdated)) record.current ??= previousLock.packages['node_modules/' + pkg]?.version;
+          console.log('OUTDATED-BEFORE', JSON.stringify(outdated));
+          NODE
+          git diff --stat -- package.json package-lock.json
+          git diff --binary -- package.json package-lock.json | gzip -n | base64 -w 512 | sed 's/^/LOCK_PATCH /'
+          npm ci
+          npm run test --if-present
+          if test -f tests/strapi-deploy-db.test.py; then python3 tests/strapi-deploy-db.test.py; fi
+          npm run build
