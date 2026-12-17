@@ -59,7 +59,7 @@ async function main() {
       assert((model.attributes.Password.maxLength ?? Infinity) >= 64);
       const probe = 'Aa9!' + require('node:crypto').randomBytes(30).toString('hex');
       await app.entityValidator.validateEntityUpdate(model, {Password:probe}, {isDraft:false}, member);
-      for (const field of ['AnnualLicence2027','ResidentRules2027','LicenceImages2027']) {
+      for (const field of ['AnnualLicence2027','ResidentRules2027','LicenceImages2027','AnnualDraft2027','ResidentDraft2027']) {
         assert(app.contentType('api::rhp-membership.rhp-membership').attributes[field].private);
         const where = {documentId:member.documentId};
         const data = {[field]:{probe:true}};

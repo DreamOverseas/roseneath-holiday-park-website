@@ -90,3 +90,25 @@
   background:#e3f0eb;
   color:#225649;
 }
+.licence {overflow:clip}
+.licence .draft-bar {
+  position:sticky;
+  z-index:2;
+  bottom:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  background:#f1f8f5;
+  border:1px solid #c7ddd5;
+  border-radius:12px;
+  box-shadow:0 -4px 14px #183f390c;
+  padding:10px 14px;
+  margin:12px 0 18px;
+  font-size:.92rem;
+  font-weight:600;
+}
+.licence .draft-save {flex:none;background:white;color:#146357;border:1px solid #146357;padding:9px 14px}
+.licence .draft-save:hover {color:white}
+.licence :is(input,select,textarea) {scroll-margin-bottom:110px}
+@media(max-width:575px){.licence .draft-bar {padding:8px;font-size:.82rem}}
