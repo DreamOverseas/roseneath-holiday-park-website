@@ -4,18 +4,130 @@ import docs from '../../backend/strapi/src/api/rhp-licence/schedules.json'
 import fields from '../../backend/strapi/src/api/rhp-licence/fields.json'
 import '../Css/Licence.css'
 
-const [fees, people, site] = docs
-const labels = [
-  ['Site number','Licensee','Licence commencement','Expiry','Holiday package','Agreed total (AUD)',... [58,60,62,64,66].map(i=>fees[i])],
-  [7,9,11,13,15,17,27,19,21,23,25,42].map(i=>people[i]).concat(people.slice(30,34).join(' • ')),
-  ['Owner',...[7,9,11,13,15,17,19,21,23,25].map(i=>site[i]),
-    ...site.slice(31,36).map(s=>s+' — distance (m) / obstruction or notes'),
-    'Dimensioned plan reference', ...site.slice(41,53).map(s=>s+' — present / working / N/A and evidence'),
-    site.slice(55,58).join(' • '), ...site.slice(62,68).map(s=>s+' — dated photo reference')]
-]
-const packages = [10,15,20,25,30].map(i=>fees.slice(i,i+4).join(' · '))
-const choices = {package:packages, role:['None','Occupant','Co-licensee']}
+const range = count => Array.from({length:count}, (_,n)=>n)
+const packages = [10,15,20,25,30].map(n=>docs[0].slice(n,n+4))
 const types = {email:'email', start:'date', expiry:'date', due:'date', specialTotal:'number'}
+
+function SheetTable({headers,rows,wide=false}) {
+  return <div className="sheet-scroll" tabIndex={wide?0:undefined}>
+    {wide && <small className="sheet-hint">Scroll sideways to see all columns →</small>}
+    <table className={wide?'sheet wide':'sheet'}>
+      <thead><tr>{headers.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((row,n)=><tr key={n}>{row.map((cell,j)=>
+        <td key={j}>{cell}</td>)}</tr>)}</tbody>
+    </table>
+  </div>
+}
+
+export function Schedule({i,a,update}) {
+  const d=docs[i]
+  const selected=packages.find(row=>row[0][0]===a.package)
+  const special=a.package==='E'
+  const partner=!!a.role && a.role!=='None'
+  const today=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne'}).format(new Date())
+  const text=(start,end)=>d.slice(start,end).map((line,n)=><p key={n}>{line}</p>)
+  const heading=n=><h3>{d[n]}</h3>
+  const office=<span className="office">Management use only</span>
+
+  function input(k,label,required=fields[i].includes(k),disabled=false) {
+    const type=types[k]||'text'
+    return <input key={k} type={type} aria-label={label} placeholder={type==='text'?label:undefined}
+      className="form-control" value={a[k]||''} required={required} disabled={disabled}
+      pattern={required && type==='text'?'.*\\S.*':undefined} maxLength={2000}
+      min={k==='expiry'?a.start:k==='specialTotal'?'0.01':undefined}
+      step={type==='number'?'0.01':undefined} onChange={e=>update(k,e.target.value)}/>
+  }
+  function pair(...items) {return <div className="sheet-pair">{items.map((v,n)=><div key={n}>{v}</div>)}</div>}
+  function details(start,values) {
+    return <SheetTable headers={d.slice(start,start+2)} rows={values.map((v,n)=>{
+      const label=d[start+2+n*2]
+      return [label,typeof v==='string'?input(v,label):v]
+    })}/>
+  }
+  function register(start,count,prefix) {
+    const headers=d.slice(start,start+3)
+    return <SheetTable wide headers={headers} rows={range(count).map(n=>
+      headers.map((label,j)=>input(prefix+n+'_'+j,label+' '+(n+1),false)))}/>
+  }
+  const signature=input('signature'+i,i===2?'Owner signature':i===1?'Principal licensee signature':'Licensee signature',true)
+  const confirmation=<label className="confirm">
+    <input required type="checkbox" checked={!!a['accept'+i]} onChange={e=>update('accept'+i,e.target.checked)}/>
+    {' '}I have read and confirm Schedule {i+1} and the information provided.
+  </label>
+  return <>
+    <div className="sheet-company">{d[0]}</div>
+    <h2>{d[1]}</h2>
+    <p>{d[2]}</p>
+    {i===0 && <>
+      <p>{d[3]}</p>
+      <SheetTable wide headers={d.slice(4,9)} rows={packages.map(([name,nights,included,total])=>{
+        const id=name[0]
+        return [<input id={'pkg-'+id} type="radio" required name="package" value={id} aria-label={name}
+          checked={a.package===id} onChange={()=>update('package',id)}/>,
+          <label className="package-name" htmlFor={'pkg-'+id}>{name}</label>,
+          nights,included,id==='E' && special?<div className="sheet-price">$ {input('specialTotal','Agreed total',true)}</div>:total]
+      })}/>
+      <p>{d[34]}</p>{heading(35)}
+      <SheetTable headers={d.slice(36,38)} rows={range(5).map(n=>d.slice(38+2*n,40+2*n))}/>
+      <p>{d[48]}</p>{heading(49)}
+      {details(50,[
+        pair(input('site','Site number'),input('licensee','Licensee')),
+        pair(input('start','Licence commencement'),input('expiry','Expiry')),
+        <output>{selected?selected[0]+' / '+(special?'$'+(a.specialTotal||'______'):selected[3]):'—'}</output>,
+        input('inclusions',d[58],special,!special),'due','instalments','finance','utilities'
+      ])}
+      {text(68,70)}
+    </>}
+    {i===1 && <>
+      {details(3,[
+        <output>{a.site} / {selected?.[0]}</output>,
+        'name','phone','email','address','emergency','identity',
+        ...['partner','contact','residence','partnerId'].map((k,n)=>input(k,d[19+n*2],partner,a.role==='None')),
+        <select className="form-control" aria-label={d[27]} required value={a.role||''} onChange={e=>update('role',e.target.value)}>
+          <option value="">Choose…</option><option value="None">N/A</option><option>Occupant</option><option>Co-licensee</option>
+        </select>
+      ])}
+      <p>{d[29]}</p>{heading(30)}
+      {register(31,5,'occupant')}
+      <p>{d[34]}</p>{heading(35)}{text(36,38)}
+      {details(38,[
+        pair(signature,'Date: '+today),
+        pair(input('coSignature','Co-licensee signature',a.role==='Co-licensee',a.role!=='Co-licensee'),a.role==='Co-licensee'?'Date: '+today:'N/A'),
+        ...Array(4).fill(office)
+      ])}
+    </>}
+    {i===2 && <>
+      {details(3,[
+        pair('Site '+a.site,input('owner','Owner'),'Date: '+today),
+        'asset','model','serial','plate','certificate','ownership','mobility','removal','size','beds'
+      ])}
+      {heading(27)}
+      <SheetTable wide headers={d.slice(28,31)} rows={d.slice(31,36).map((name,n)=>[
+        name,input('distance'+n,name+' — '+d[29]),input('note'+n,name+' — '+d[30])
+      ])}/>
+      <p>{d[36]}</p>{input('plan','Dimensioned plan reference')}
+      {heading(37)}
+      <SheetTable wide headers={d.slice(38,41)} rows={d.slice(41,53).map((name,n)=>[
+        name,input('facility'+n,name+' — '+d[39]),input('evidence'+n,name+' — '+d[40])
+      ])}/>
+      <p>{d[53]}</p>{heading(54)}
+      {register(55,4,'work')}
+      {heading(58)}<p>{d[59]}</p>
+      <SheetTable headers={d.slice(60,62)} rows={d.slice(62,68).map((name,n)=>[
+        name,input('photo'+n,name+' — '+d[61])
+      ])}/>
+      {heading(68)}{details(69,Array(8).fill(office))}
+      <p>{d[87]}</p>
+    </>}
+    {i>=3 && d.slice(3,-1).map((s,n)=>(i===3?n%2===0:n%2===1 && n<53)?<h3 key={n}>{s}</h3>:<p key={n}>{s}</p>)}
+    {confirmation}
+    {i!==1 && <div className="sheet-sign">
+      {pair(<label>{i===2?'Owner':'Licensee'} signature: {signature}</label>,'Date: '+today)}
+      {(i===0 || i===2) && pair('Management signature: _______________','Date: __________')}
+    </div>}
+    <p>Signatures are dated when submitted. Changes are saved only on final submission.</p>
+  </>
+}
 
 async function request(action,email,answers) {
   const res = await fetch(import.meta.env.VITE_CMS_ENDPOINT+'/api/rhp-licence/'+action,{
@@ -48,7 +160,7 @@ function Registration({email,children}) {
   useEffect(()=>{if(status?.pages) top.current?.scrollIntoView({block:'start'})},[step,status])
   if(status?.complete===true) return children
   if(!status?.pages) return <div className="licence">{error || 'Checking registration…'} {error && <button onClick={()=>reload(retry+1)}>Retry</button>}</div>
-  const i=status.pages[step], d=docs[i], last=step===status.pages.length-1
+  const i=status.pages[step], last=step===status.pages.length-1
   const update=(key,value)=>{
     const next={...a,[key]:value}
     if(key==='package' && value!=='E'){delete next.specialTotal;delete next.inclusions}
@@ -57,21 +169,6 @@ function Registration({email,children}) {
       if(value==='None') for(const k of ['partner','contact','residence','partnerId']) delete next[k]
     }
     set(next)
-  }
-  function field(spec,index){
-    const k=spec.replace('?','')
-    const special=['specialTotal','inclusions'].includes(k)
-    const partner=['partner','contact','residence','partnerId'].includes(k)
-    const co=k==='coSignature'
-    if((special && a.package!=='E') || (partner && (!a.role || a.role==='None')) || (co && a.role!=='Co-licensee')) return null
-    const required=special || partner || co || !spec.endsWith('?')
-    const props={className:'form-control',required,value:a[k]||'',onChange:e=>update(k,e.target.value)}
-    return <label key={k}>{labels[i][index]}{!required && ' (optional)'}
-      {choices[k] ? <select {...props}><option value="">Choose…</option>{choices[k].map(v=><option key={v} value={k==='package'?v[0]:v}>{v}</option>)}</select>
-      : ['works','occupants'].includes(k) ? <textarea {...props} maxLength={2000} rows={4}/>
-      : <input {...props} type={types[k]||'text'} maxLength={2000} pattern={required?'.*\\S.*':undefined}
-          min={k==='expiry'?a.start:special?'0.01':undefined} step={special?'0.01':undefined}/>}
-    </label>
   }
   async function proceed(e){
     e.preventDefault()
@@ -82,37 +179,10 @@ function Registration({email,children}) {
     catch(e){fail(e.message)}
     finally{wait(false)}
   }
-  const lines=(from,end)=>d.slice(from,end).map((s,n)=><p key={n}>{s}</p>)
   return <main className="licence" ref={top}>
-    <small>{d[2]}</small>
-    <progress max={status.pages.length} value={step+1}/>
-    <h2>{d[1]}</h2>
+    <progress aria-label="Registration progress" max={status.pages.length} value={step+1}/>
     <form key={i} onSubmit={proceed}>
-      {i===0 && <>
-        <p>{fees[3]}</p>
-        {fields[0].slice(0,5).map(field)}
-        <p>{fees[34]}</p><h4>{fees[35]}</h4>
-        <table className="table"><tbody>{[36,38,40,42,44,46].map(n=><tr key={n}><td>{fees[n]}</td><td>{fees[n+1]}</td></tr>)}</tbody></table>
-        <p>{fees[48]}</p><h4>{fees[49]}</h4>
-        {fields[0].slice(5).map((s,n)=>field(s,n+5))}
-        {lines(68,70)}
-      </>}
-      {(i===1 || i===2) && <>
-        <p>Site {a.site} · Package {a.package} · {a.licensee}</p>
-        <p>Use approved secure channels for attachments. Enter references only, never ID numbers. Enter N/A where inapplicable.</p>
-        {i===1 && <>{lines(29,30)}<p>{people[37]}</p></>}
-        {fields[i].map((s,n)=><React.Fragment key={s}>
-          {i===2 && ({distance0:<h4>{site[27]}</h4>,plan:<p>{site[36]}</p>,facility0:<h4>{site[37]}</h4>,works:<>{lines(53,55)}</>,photo0:<>{lines(58,60)}</>})[s.replace('?','')]}
-          {field(s,n)}
-        </React.Fragment>)}
-        {i===1 ? <>{lines(34,35)}<strong>{people[36]}</strong></> : <p>{site[87]}</p>}
-      </>}
-      {i>=3 && d.slice(3,-1).map((s,n)=>(i===3?n%2===0:n%2===1 && n<53)?<h5 key={n}>{s}</h5>:<p key={n}>{s}</p>)}
-      <label className="confirm"><input required type="checkbox" checked={!!a['accept'+i]} onChange={e=>update('accept'+i,e.target.checked)}/> I have read and confirm Schedule {i+1} and the information provided.</label>
-      <label>{i===2?'Owner':'Licensee / resident'} signature · Type full name
-        <input className="form-control" required pattern=".*\S.*" maxLength={200} value={a['signature'+i]||''} onChange={e=>update('signature'+i,e.target.value)}/>
-      </label>
-      <p>Signatures are dated when submitted. Changes are saved only on final submission.</p>
+      <Schedule i={i} a={a} update={update}/>
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="d-flex justify-content-between">
         <button type="button" disabled={!step||busy} onClick={()=>setStep(step-1)}>Back</button>
