@@ -37,25 +37,26 @@ async function identify(ctx) {
   return { pages, tenantType, documentId:id }
 }
 
-function valid(a, pages) {
+function valid(a, pages, partial=false) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) return false
   const allowed = new Set()
   for (const i of pages) {
     for (const field of [...fields[i], 'signature'+i, 'accept'+i]) {
       const key = field.replace('?','')
       allowed.add(key)
+      if (partial && (a[key]===undefined || a[key]==='')) continue
       if (imageKeys.includes(key)) {
         if (!validImage(key,a[key])) return false
       } else if (key === 'accept'+i) {
-        if (a[key] !== true) return false
+        if (partial ? typeof a[key] !== 'boolean' : a[key] !== true) return false
       } else if (!field.endsWith('?') || a[key] !== undefined) {
         if (typeof a[key] !== 'string' || a[key].length > 2000 ||
-            (!field.endsWith('?') && !a[key].trim())) return false
+            (!partial && !field.endsWith('?') && !a[key].trim())) return false
       }
     }
   }
   if (Object.keys(a).some(k => !allowed.has(k))) return false
-  if (!pages.includes(0)) return true
+  if (partial || !pages.includes(0)) return true
   const date = s => /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s))
   return ['A','B','C','D','E'].includes(a.package) &&
     (a.package !== 'E' || Number(a.specialTotal)>0) &&
@@ -70,7 +71,7 @@ function valid(a, pages) {
     })
 }
 
-async function processRequest(ctx, submit) {
+async function processRequest(ctx, action) {
   ctx.set('Cache-Control','no-store')
   const identity = await identify(ctx)
   if (!identity) return ctx.unauthorized()
@@ -89,12 +90,42 @@ async function processRequest(ctx, submit) {
     ctx.body = { complete:true }
     return
   }
-  if (!submit) {
-    ctx.body = { complete:false, pages }
+  const draftField = tenantType==='Annual' ? 'AnnualDraft2027' : 'ResidentDraft2027'
+  async function loadDraft() {
+    const rows=await table().findMany({where:{documentId},select:['id',draftField]})
+    return rows.map(row=>row[draftField]).filter(d=>d?.revision && pages.includes(d.page))
+      .sort((a,b)=>b.savedAt.localeCompare(a.savedAt))[0] || null
+  }
+  if (action==='status') {
+    ctx.body = { complete:false, pages, draft:await loadDraft() }
     return
   }
-  const answers = ctx.request.body.answers
-  if (!valid(answers,pages)) return ctx.badRequest('Incomplete schedules')
+  const {answers,page,revision}=ctx.request.body
+  const partial=action==='draft'
+  if ((partial && !pages.includes(page)) || !valid(answers,pages,partial))
+    return ctx.badRequest('Invalid schedules')
+  // Ensure two open tabs cannot silently replace newer work.
+  async function save(data,response) {
+    await strapi.db.transaction(async ()=>{
+      if (await existing()) {
+        ctx.body={complete:true}
+        return
+      }
+      const current=await loadDraft()
+      if (current?.revision !== revision) {
+        ctx.status=409
+        ctx.body={error:'Newer draft available'}
+        return
+      }
+      const result=await table().updateMany({where:{documentId},data})
+      if (!result.count) return ctx.badRequest('Membership unavailable')
+      ctx.body=response
+    })
+  }
+  if (partial) {
+    const stamp={savedAt:new Date().toISOString(),revision:crypto.randomUUID()}
+    return save({[draftField]:{...stamp,answers,page}}, {complete:false,...stamp})
+  }
   // Keep draft and published membership rows together without publishing unrelated edits.
   const submittedAt = new Date()
   const record = { tenantType, answers:{...answers}, submittedAt:submittedAt.toISOString() }
@@ -110,13 +141,8 @@ async function processRequest(ctx, submit) {
       record.answers[key] = 'LicenceImages2027.'+key
     }
   }
-  const saved = await strapi.db.transaction(async () => {
-    if (await existing()) return true
-    const result = await table().updateMany({where:{documentId},data})
-    return result.count > 0
-  })
-  if (!saved) return ctx.badRequest('Membership unavailable')
-  ctx.body = { complete:true }
+  data[draftField]=null
+  return save(data,{complete:true})
 }
 
 module.exports = {
@@ -136,6 +162,7 @@ module.exports = {
     const data = member.documentId + '.' + (Date.now()+86400000)
     ctx.body = { token:data + '.' + sign(data) }
   },
-  status: ctx => processRequest(ctx,false),
-  submit: ctx => processRequest(ctx,true)
+  status: ctx => processRequest(ctx,'status'),
+  draft: ctx => processRequest(ctx,'draft'),
+  submit: ctx => processRequest(ctx,'submit')
 }

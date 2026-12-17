@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const [file, operation] = process.argv.slice(2);
 const schema = JSON.parse(fs.readFileSync(file, 'utf8'));
 const fields = {
+  AnnualDraft2027: { type: 'json' },
+  ResidentDraft2027: { type: 'json' },
   LicenceImages2027: { type: 'json' },
   AnnualLicence2027: { type: 'json' },
   ResidentRules2027: { type: 'json' },
