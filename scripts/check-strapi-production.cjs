@@ -45,6 +45,27 @@ async function main() {
   try {
     await app.start();
     await check();
+    const denied = await request('/api/rhp-licence/status', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'
+    });
+    assert.equal(denied.status, 401);
+    assert(app.config.get('server.app.keys')?.[0]);
+    const query = app.db.query('api::rhp-membership.rhp-membership');
+    const rollback = new Error('Rollback registration probe');
+    await assert.rejects(app.db.transaction(async () => {
+      const member = await query.findOne({where:{TenantType:'Annual'}});
+      assert(member?.documentId);
+      for (const field of ['AnnualLicence2027','ResidentRules2027']) {
+        assert(app.contentType('api::rhp-membership.rhp-membership').attributes[field].private);
+        const where = {documentId:member.documentId};
+        const data = {[field]:{probe:true}};
+        const result = await query.updateMany({where,data});
+        assert(result.count > 0);
+        const saved = await query.findOne({where:{...where,[field]:{$notNull:true}}});
+        assert.deepEqual(saved[field],data[field]);
+      }
+      throw rollback;
+    }), error => error === rollback);
   } finally {
     await app.destroy();
   }

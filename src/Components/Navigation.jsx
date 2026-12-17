@@ -41,7 +41,7 @@ const Navigation = () => {
   const handleAuthButtonClick = () => {
     if (userCookie) {
       if (location.pathname === "/membership") {
-        Cookies.remove("user");
+        Cookies.remove("licenceSession"); Cookies.remove("user");
         Cookies.remove("AuthToken");
         navigate("/");
       } else {
