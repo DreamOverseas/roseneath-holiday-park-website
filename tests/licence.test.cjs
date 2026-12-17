@@ -57,11 +57,14 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.ok((await call('status')).complete)
   assert.ok((await call('submit',{answers})).complete)
   assert.equal(rows.size,1)
+  rows.get('test').AnnualLicence2027=null
+  assert.ok((await call('submit',{answers:{...answers,package:'E',specialTotal:'4000'}})).complete)
+  assert.equal(rows.get('test').AnnualLicence2027.answers.package,'E')
   member.TenantType='Permanent'
   assert.deepEqual((await call('status')).pages,[4])
   assert.ok((await call('submit',{answers:{accept4:true,signature4:'Test'}})).complete)
   assert.equal(rows.size,1)
-  assert.equal(rows.get('test').AnnualLicence2027.answers.package,'A')
+  assert.equal(rows.get('test').AnnualLicence2027.answers.package,'E')
   assert.equal(rows.get('test').AnnualLicence2027.management.prefilledName,'John Du')
   assert.equal(rows.get('test').LicenceImages2027.photo0,jpeg)
   assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Test')

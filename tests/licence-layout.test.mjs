@@ -29,7 +29,15 @@ test('match the 12 Word tables and five signature sections', async () => {
       })
       assert.match(html,/Proposed for Association review/)
       assert.match(html,/signature/i)
-      assert.doesNotMatch(html,/\(optional\)/i)
+      if(i<3) assert.match(html,/sheet-optional">Optional/)
+      if(i===0){
+        for(const pkg of ['', 'A','B','C','D','E']){
+          const view=renderToStaticMarkup(React.createElement(Schedule,{i,a:{package:pkg},update(){}}))
+          const field=view.match(/<input[^>]+aria-label="Special arrangement inclusions"[^>]*>/)[0]
+          assert.match(field,/placeholder="e\.g\./)
+          assert.doesNotMatch(field,/required|disabled/)
+        }
+      }
       if(i===0 || i===2) assert.match(html,/John Du/)
       if(i===1) assert.doesNotMatch(html,/<(?:input|select)[^>]*aria-label="[^"]*partner[^"]*"[^>]*required/i)
       if(i===2){
