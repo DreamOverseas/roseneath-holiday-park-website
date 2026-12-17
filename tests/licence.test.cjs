@@ -35,13 +35,18 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(await call('status',{email:'other@example.org'}),401)
   assert.deepEqual((await call('status')).pages,[0,1,2,3,4])
   const answers=Object.fromEntries(fields.flat().filter(k=>!k.endsWith('?')).map(k=>[k,'test']))
-  Object.assign(answers,{occupant0_0:'Test',work3_2:'Pending',note4:'Clear',evidence11:'Ref',role:'None',package:'A',email:member.Email,start:'2027-01-01',expiry:'2027-12-31',due:'2027-01-01'})
+  const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z'
+  for(const key of ['plan','photo0','photo1','photo2','photo3','photo4','photo5']) answers[key]=jpeg
+  Object.assign(answers,{occupant0_0:'Test',work3_2:'Pending',note4:'Clear',evidence11:'Ref',package:'A',email:member.Email,start:'2027-01-01',expiry:'2027-12-31',due:'2027-01-01'})
   for(let i=0;i<5;i++){
     answers['signature'+i]='Test'
     answers['accept'+i]=true
   }
   assert.equal(await call('submit',{answers:{...answers,accept3:false}}),400)
   assert.equal(await call('submit',{answers:{...answers,package:'E'}}),400)
+  for(const change of [{photo0:'not an image'},{plan:''},{facility1:'unknown'},{work1_1:'bad choice'}]){
+    assert.equal(await call('submit',{answers:{...answers,...change}}),400)
+  }
   assert.equal(rows.size,0)
   assert.ok((await call('submit',{answers})).complete)
   token=(await call('session',{password:'test'})).token
@@ -53,6 +58,8 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.ok((await call('submit',{answers:{accept4:true,signature4:'Test'}})).complete)
   assert.equal(rows.size,1)
   assert.equal(rows.get('test').AnnualLicence2027.answers.package,'A')
+  assert.equal(rows.get('test').AnnualLicence2027.management.prefilledName,'John Du')
+  assert.equal(rows.get('test').LicenceImages2027.photo0,jpeg)
   assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Test')
   member.TenantType='Guest'
   assert.ok((await call('status')).complete)

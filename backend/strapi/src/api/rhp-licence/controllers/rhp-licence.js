@@ -1,6 +1,25 @@
 'use strict'
 const crypto = require('node:crypto')
 const fields = require('../fields.json')
+const options = require('../options.json')
+const imageKeys = ['plan', ...Array.from({length:6}, (_,i)=>'photo'+i)]
+function validImage(key, value) {
+  if (typeof value !== 'string' || value.length > (key==='plan'?230000:98000) ||
+      !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return false
+  const jpeg=Buffer.from(value.slice(23),'base64')
+  if (jpeg.length<100 || jpeg.readUInt16BE(0)!==0xffd8 || jpeg.readUInt16BE(jpeg.length-2)!==0xffd9) return false
+  // Inspect the JPEG frame dimensions before accepting the inline preview.
+  for(let p=2;p+9<jpeg.length && jpeg[p]===255;){
+    const marker=jpeg[p+1], size=jpeg.readUInt16BE(p+2)
+    if(size<2 || p+size+2>jpeg.length) return false
+    if(marker===0xc0 || marker===0xc2){
+      const height=jpeg.readUInt16BE(p+5),width=jpeg.readUInt16BE(p+7)
+      return size>=11 && height>0 && width>0 && Math.max(height,width)<=2400
+    }
+    p+=2+size
+  }
+  return false
+}
 const table = () => strapi.db.query('api::rhp-membership.rhp-membership')
 const members = () => strapi.documents('api::rhp-membership.rhp-membership')
 const props = ['Email', 'TenantType']
@@ -25,7 +44,9 @@ function valid(a, pages) {
     for (const field of [...fields[i], 'signature'+i, 'accept'+i]) {
       const key = field.replace('?','')
       allowed.add(key)
-      if (key === 'accept'+i) {
+      if (imageKeys.includes(key)) {
+        if (!validImage(key,a[key])) return false
+      } else if (key === 'accept'+i) {
         if (a[key] !== true) return false
       } else if (!field.endsWith('?') || a[key] !== undefined) {
         if (typeof a[key] !== 'string' || a[key].length > 2000 ||
@@ -40,9 +61,13 @@ function valid(a, pages) {
     (a.package !== 'E' || (Number(a.specialTotal)>0 && a.inclusions?.trim())) &&
     date(a.start) && date(a.expiry) && date(a.due) && a.start <= a.expiry &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email) &&
-    ['None','Occupant','Co-licensee'].includes(a.role) &&
-    (a.role === 'None' || [a.partner,a.contact,a.residence,a.partnerId].every(v=>v?.trim())) &&
-    (a.role !== 'Co-licensee' || !!a.coSignature?.trim())
+    (!a.role || ['None','Occupant','Co-licensee'].includes(a.role)) &&
+    Object.entries(a).every(([key,value])=>{
+      if (!value) return true
+      if (/^facility\d+$/.test(key)) return options.facilities.includes(value)
+      if (/^work\d_1$/.test(key)) return options.permits.includes(value)
+      return true
+    })
 }
 
 async function processRequest(ctx, submit) {
@@ -65,10 +90,23 @@ async function processRequest(ctx, submit) {
   const answers = ctx.request.body.answers
   if (!valid(answers,pages)) return ctx.badRequest('Incomplete schedules')
   // Keep draft and published membership rows together without publishing unrelated edits.
-  const record = { tenantType, answers, submittedAt:new Date().toISOString() }
+  const submittedAt = new Date()
+  const record = { tenantType, answers:{...answers}, submittedAt:submittedAt.toISOString() }
+  const data = { [field]:record }
+  if (pages.includes(2)) {
+    record.management = {
+      prefilledName:'John Du',
+      date:submittedAt.toLocaleDateString('en-AU',{timeZone:'Australia/Melbourne'})
+    }
+    data.LicenceImages2027 = {}
+    for (const key of imageKeys) {
+      data.LicenceImages2027[key] = answers[key]
+      record.answers[key] = 'LicenceImages2027.'+key
+    }
+  }
   const result = await table().updateMany({
     where: { documentId, [field]: { $null:true } },
-    data: { [field]:record }
+    data
   })
   if (!result.count && !await existing()) return ctx.badRequest('Membership unavailable')
   ctx.body = { complete:true }

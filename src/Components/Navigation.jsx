@@ -72,14 +72,14 @@ const Navigation = () => {
     <div className="navWholeBar">
       <Navbar
         bg='light'
-        expand='lg'
+        expand='xl'
         data-bs-theme='light'
         className='NavigationBar sticky-top'
       >
         <Container fluid>
           {/* Brand logo - will be centered on mobile */}
-          <Navbar.Brand className="navbar-brand-custom">
-            <Figure.Image width={"60px"} height={"60px"} src={logoPath} />
+          <Navbar.Brand href="/" className="navbar-brand-custom">
+            <Figure.Image width={84} height={84} src={logoPath} alt="Roseneath Holiday Park" />
           </Navbar.Brand>
           
           {/* Toggle button for smaller screens */}
@@ -87,8 +87,8 @@ const Navigation = () => {
           
           {/* Collapsible navigation menu */}
           <Navbar.Collapse id='basic-navbar-nav'>
-            <Container>
-              <Nav className='NavContainer'>
+            <Container fluid>
+              <Nav className="NavContainer">
                 <Nav.Link
                   className={`NavWord ${location.pathname === "/" ? "NavActive" : ""}`}
                   href='/'
