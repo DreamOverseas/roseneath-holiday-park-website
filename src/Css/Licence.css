@@ -1,0 +1,40 @@
+.park-login .modal-content,.licence {
+  border: 1px solid #dce7df;
+  border-radius: 22px;
+  background: white;
+  color: #183f39;
+  box-shadow: 0 16px 55px #173a3521;
+  overflow: hidden;
+}
+.park-login .modal-header {
+  background: linear-gradient(115deg,#123d38,#27796c);
+  color: white;
+  padding: 1.6rem 2rem;
+}
+.park-login .modal-title::before {
+  content: "ROSENEATH HOLIDAY PARK";
+  display: block;
+  font: 600 11px/2 system-ui;
+  letter-spacing: .17em;
+  color: #ecdbab;
+}
+.park-login .btn-close {filter:invert(1)}
+.park-login .modal-body {padding:clamp(16px,5vw,32px)}
+.park-login .nav-tabs {display:flex;background:#eef5f1;padding:5px;border:0;border-radius:14px}
+.park-login .nav-item {flex:1}
+.park-login .nav-tabs .nav-link {width:100%;border:0;border-radius:10px;color:#24594f}
+.park-login .nav-link.active {box-shadow:0 2px 8px #103b3720;font-weight:700}
+.park-login .form-control,.licence .form-control {min-height:46px;border-color:#c9dbd4;border-radius:10px;margin-top:5px}
+.park-login .form-control:focus,.licence .form-control:focus {box-shadow:0 0 0 3px #21857528;border-color:#218575}
+.park-login .btn-primary,.licence button {background:#146357;color:white;border:0;border-radius:10px;padding:12px 20px;font-weight:600}
+.park-login .btn-primary:hover,.licence button:hover {background:#103f39}
+.licence {max-width:760px;margin:32px auto;padding:clamp(18px,5vw,46px);scroll-margin-top:110px}
+.licence progress {width:100%;accent-color:#146357;margin:12px 0 24px;height:9px}
+.licence h2 {font: bold clamp(26px,4vw,36px)/1.2 Georgia,serif;margin-bottom:24px}
+.licence h5,.licence h4 {margin-top:24px;font-weight:700}
+.licence p {color:#425956;line-height:1.65}
+.licence label {display:block;margin:18px 0;font-weight:600}
+.licence .confirm {padding:18px;background:#eff6f1;border-radius:12px}
+.licence input[type=checkbox] {accent-color:#146357;width:18px;height:18px}
+.licence button:disabled {opacity:.45}
+.licence select {white-space:normal}
