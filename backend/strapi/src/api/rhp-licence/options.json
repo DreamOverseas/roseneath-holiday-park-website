@@ -1,0 +1,29 @@
+{
+  "facilities": [
+    "Present",
+    "Working",
+    "Not working",
+    "N/A"
+  ],
+  "permits": [
+    "Approved",
+    "Pending",
+    "Not approved",
+    "Not required",
+    "N/A"
+  ],
+  "examples": [
+    "Panels working, battery replaced in March.",
+    "Power head intact, no visible damage.",
+    "LPG bottle secured, hose due for replacement.",
+    "Minor leak at the outdoor tap.",
+    "Existing tank serviced in February.",
+    "Collection hose connected, no leaks.",
+    "Shower drains slowly.",
+    "Flush working, seal intact.",
+    "Cold tap drips when closed.",
+    "Both cooktop burners working.",
+    "Smoke alarm tested, battery replaced.",
+    "Loose deck board near the steps."
+  ]
+}
