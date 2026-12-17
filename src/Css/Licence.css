@@ -72,3 +72,12 @@
 @media(max-width:575px){
   .sheet-hint {display:block;position:sticky;left:0;color:#42665b;margin-bottom:6px}
 }
+.licence .licence-image label {margin:8px 0;font-weight:500;overflow-wrap:anywhere}
+.licence-image img {display:block;max-width:100%;max-height:380px;object-fit:contain;border-radius:6px}
+.licence-image input[type=file] {width:100%;min-width:0;max-width:min(100%,42vw);font-size:.89rem}
+.licence-image button {padding:6px 12px;font-size:.9rem}
+.licence .sheet textarea::placeholder {color:#657871;font-size:.9rem}
+.licence .sheet:has(input[type=file]) {table-layout:fixed}
+.licence .sheet:has(textarea) {table-layout:fixed}
+.licence .sheet:has(textarea) th:last-child {width:40%}
+.licence .sheet:has(textarea) th:nth-child(2) {width:29%}

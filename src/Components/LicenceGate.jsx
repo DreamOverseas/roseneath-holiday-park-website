@@ -1,3 +1,5 @@
+import LicenceImage from './LicenceImage'
+import options from '../../backend/strapi/src/api/rhp-licence/options.json'
 import Cookies from 'js-cookie'
 import React, {useState, useEffect, useRef} from 'react'
 import docs from '../../backend/strapi/src/api/rhp-licence/schedules.json'
@@ -23,7 +25,16 @@ export function Schedule({i,a,update}) {
   const d=docs[i]
   const selected=packages.find(row=>row[0][0]===a.package)
   const special=a.package==='E'
-  const partner=!!a.role && a.role!=='None'
+  function choice(k,label,items,required=false) {
+    return <select key={k} className="form-control" aria-label={label} value={a[k]||''}
+      required={required} onChange={e=>update(k,e.target.value)}>
+      <option value="">Choose…</option>
+      {items.map(item=><option key={item}>{item}</option>)}
+    </select>
+  }
+  function upload(name,label) {
+    return <LicenceImage name={name} label={label} value={a[name]} update={update}/>
+  }
   const today=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne'}).format(new Date())
   const text=(start,end)=>d.slice(start,end).map((line,n)=><p key={n}>{line}</p>)
   const heading=n=><h3>{d[n]}</h3>
@@ -47,7 +58,15 @@ export function Schedule({i,a,update}) {
   function register(start,count,prefix) {
     const headers=d.slice(start,start+3)
     return <SheetTable wide headers={headers} rows={range(count).map(n=>
-      headers.map((label,j)=>input(prefix+n+'_'+j,label+' '+(n+1),false)))}/>
+      headers.map((label,j)=>{
+        const key=prefix+n+'_'+j
+        const title=label+' '+(n+1)
+        if(prefix==='work' && j===1) return <div>
+          {choice(key,title,options.permits)}
+          {a[key]==='Approved' && input('permit'+n,'Permit reference '+(n+1),false)}
+        </div>
+        return input(key,title,false)
+      }))}/>
   }
   const signature=input('signature'+i,i===2?'Owner signature':i===1?'Principal licensee signature':'Licensee signature',true)
   const confirmation=<label className="confirm">
@@ -82,8 +101,8 @@ export function Schedule({i,a,update}) {
       {details(3,[
         <output>{a.site} / {selected?.[0]}</output>,
         'name','phone','email','address','emergency','identity',
-        ...['partner','contact','residence','partnerId'].map((k,n)=>input(k,d[19+n*2],partner,a.role==='None')),
-        <select className="form-control" aria-label={d[27]} required value={a.role||''} onChange={e=>update('role',e.target.value)}>
+        ...['partner','contact','residence','partnerId'].map((k,n)=>input(k,d[19+n*2],false)),
+        <select className="form-control" aria-label={d[27]} value={a.role||''} onChange={e=>update('role',e.target.value)}>
           <option value="">Choose…</option><option value="None">N/A</option><option>Occupant</option><option>Co-licensee</option>
         </select>
       ])}
@@ -92,7 +111,7 @@ export function Schedule({i,a,update}) {
       <p>{d[34]}</p>{heading(35)}{text(36,38)}
       {details(38,[
         pair(signature,'Date: '+today),
-        pair(input('coSignature','Co-licensee signature',a.role==='Co-licensee',a.role!=='Co-licensee'),a.role==='Co-licensee'?'Date: '+today:'N/A'),
+        pair(input('coSignature','Co-licensee signature',false),a.coSignature?'Date: '+today:'N/A'),
         ...Array(4).fill(office)
       ])}
     </>}
@@ -105,16 +124,19 @@ export function Schedule({i,a,update}) {
       <SheetTable wide headers={d.slice(28,31)} rows={d.slice(31,36).map((name,n)=>[
         name,input('distance'+n,name+' — '+d[29]),input('note'+n,name+' — '+d[30])
       ])}/>
-      <p>{d[36]}</p>{input('plan','Dimensioned plan reference')}
+      <p>{d[36]}</p><p>Upload JPG, PNG or WebP images up to 20 MB each. Check that measurements remain legible in the preview.</p>{upload('plan','Dimensioned plan')}
       {heading(37)}
       <SheetTable wide headers={d.slice(38,41)} rows={d.slice(41,53).map((name,n)=>[
-        name,input('facility'+n,name+' — '+d[39]),input('evidence'+n,name+' — '+d[40])
+        name,choice('facility'+n,name+' — '+d[39],options.facilities),
+        <textarea className="form-control" aria-label={name+' — '+d[40]} rows={3}
+          maxLength={2000} placeholder={'e.g. '+options.examples[n]}
+          value={a['evidence'+n]||''} onChange={e=>update('evidence'+n,e.target.value)}/>
       ])}/>
       <p>{d[53]}</p>{heading(54)}
-      {register(55,4,'work')}
+      <p>Leave this register blank if there are no works to report.</p>{register(55,4,'work')}
       {heading(58)}<p>{d[59]}</p>
-      <SheetTable headers={d.slice(60,62)} rows={d.slice(62,68).map((name,n)=>[
-        name,input('photo'+n,name+' — '+d[61])
+      <SheetTable headers={[d[60],'Photo upload']} rows={d.slice(62,68).map((name,n)=>[
+        name,upload('photo'+n,name+' photo')
       ])}/>
       {heading(68)}{details(69,Array(8).fill(office))}
       <p>{d[87]}</p>
@@ -123,7 +145,7 @@ export function Schedule({i,a,update}) {
     {confirmation}
     {i!==1 && <div className="sheet-sign">
       {pair(<label>{i===2?'Owner':'Licensee'} signature: {signature}</label>,'Date: '+today)}
-      {(i===0 || i===2) && pair('Management signature: _______________','Date: __________')}
+      {(i===0 || i===2) && pair(<span>Management signature: <strong>John Du</strong> <small>(prefilled)</small></span>,'Date: '+today)}
     </div>}
     <p>Signatures are dated when submitted. Changes are saved only on final submission.</p>
   </>
@@ -134,6 +156,7 @@ async function request(action,email,answers) {
     method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+Cookies.get('licenceSession')},
     body:JSON.stringify({email,answers})
   })
+  if (res.status===413) throw Error('The submission is too large. Please reduce image sizes and try again.')
   if (!res.ok) throw Error(res.status===401 ? 'Please log out and sign in again.' : 'Unable to verify your registration. Please try again.')
   return res.json()
 }
@@ -161,15 +184,12 @@ function Registration({email,children}) {
   if(status?.complete===true) return children
   if(!status?.pages) return <div className="licence">{error || 'Checking registration…'} {error && <button onClick={()=>reload(retry+1)}>Retry</button>}</div>
   const i=status.pages[step], last=step===status.pages.length-1
-  const update=(key,value)=>{
-    const next={...a,[key]:value}
+  const update=(key,value)=>set(previous=>{
+    const next={...previous,[key]:value}
     if(key==='package' && value!=='E'){delete next.specialTotal;delete next.inclusions}
-    if(key==='role'){
-      if(value!=='Co-licensee') delete next.coSignature
-      if(value==='None') for(const k of ['partner','contact','residence','partnerId']) delete next[k]
-    }
-    set(next)
-  }
+    if(/^work[0-3]_1$/.test(key) && value!=='Approved') delete next['permit'+key[4]]
+    return next
+  })
   async function proceed(e){
     e.preventDefault()
     fail('')
