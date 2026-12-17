@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Tabs, Tab, Form, Button, InputGroup } from 'react-bootstrap';
+import { exceedsPasswordLimit } from '../utils/memberPassword.mjs';
 import Cookies from 'js-cookie';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from "react-i18next";
@@ -111,6 +112,11 @@ const LoginModal = ({ show, handleClose }) => {
       setCooldown(3);
       return;
     }
+    if (exceedsPasswordLimit(regPassword)) {
+      setRegError(t('member_pwd_limit'));
+      setCooldown(0);
+      return;
+    }
     // Validate email format.
     if (!validateEmail(regEmail)) {
       setRegError('Invalid email address.');
@@ -161,8 +167,8 @@ const LoginModal = ({ show, handleClose }) => {
       return;
     }
     // Check that password is at least 8 characters.
-    if (regPassword.length < 8) {
-      setRegError('Password must be over 8 charactors.');
+    if (regPassword.length < 8 || exceedsPasswordLimit(regPassword)) {
+      setRegError(t('login_pwd_info'));
       setCooldown(3);
       return;
     }
