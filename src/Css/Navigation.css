@@ -35,6 +35,16 @@
 }
 .NavigationBar .dropdown-item {border-radius:8px;padding:10px 14px;white-space:normal;min-width:190px}
 .NavigationBar .nav-language img {width:30px; height:30px}
+@media (min-width:1200px) {
+  .NavigationBar .nav-language {flex-shrink:0}
+  .NavigationBar .nav-language .dropdown-toggle {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    vertical-align:middle;
+  }
+  .NavigationBar .nav-language .dropdown-toggle::after {margin-left:0;flex-shrink:0}
+}
 .NavigationBar .nav-language .dropdown-menu {left:auto;right:0}
 .NavigationBar .nav-login-button .btn {
   font-size:.92rem;
