@@ -58,7 +58,7 @@ function valid(a, pages) {
   if (!pages.includes(0)) return true
   const date = s => /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s))
   return ['A','B','C','D','E'].includes(a.package) &&
-    (a.package !== 'E' || (Number(a.specialTotal)>0 && a.inclusions?.trim())) &&
+    (a.package !== 'E' || Number(a.specialTotal)>0) &&
     date(a.start) && date(a.expiry) && date(a.due) && a.start <= a.expiry &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email) &&
     (!a.role || ['None','Occupant','Co-licensee'].includes(a.role)) &&
