@@ -37,13 +37,14 @@ export function Schedule({i,a,update}) {
   }
   const today=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne'}).format(new Date())
   const text=(start,end)=>d.slice(start,end).map((line,n)=><p key={n}>{line}</p>)
-  const heading=n=><h3>{d[n]}</h3>
+  const optional=<small className="sheet-optional">Optional</small>
+  const heading=(n,allOptional=false)=><h3>{d[n]} {allOptional && optional}</h3>
   const office=<span className="office">Management use only</span>
 
-  function input(k,label,required=fields[i].includes(k),disabled=false) {
+  function input(k,label,required=fields[i].includes(k)) {
     const type=types[k]||'text'
-    return <input key={k} type={type} aria-label={label} placeholder={type==='text'?label:undefined}
-      className="form-control" value={a[k]||''} required={required} disabled={disabled}
+    return <input key={k} type={type} aria-label={label} placeholder={k==='inclusions'?'e.g. 5 extra nights by agreement':type==='text'?label:undefined}
+      className="form-control" value={a[k]||''} required={required}
       pattern={required && type==='text'?'.*\\S.*':undefined} maxLength={2000}
       min={k==='expiry'?a.start:k==='specialTotal'?'0.01':undefined}
       step={type==='number'?'0.01':undefined} onChange={e=>update(k,e.target.value)}/>
@@ -52,7 +53,9 @@ export function Schedule({i,a,update}) {
   function details(start,values) {
     return <SheetTable headers={d.slice(start,start+2)} rows={values.map((v,n)=>{
       const label=d[start+2+n*2]
-      return [label,typeof v==='string'?input(v,label):v]
+      const isOptional=typeof v==='string'?fields[i].includes(v+'?'):
+        i===1 && (start===3 && n>=7 || start===38 && n===1)
+      return [isOptional?<>{label} {optional}</>:label,typeof v==='string'?input(v,label):v]
     })}/>
   }
   function register(start,count,prefix) {
@@ -93,7 +96,7 @@ export function Schedule({i,a,update}) {
         pair(input('site','Site number'),input('licensee','Licensee')),
         pair(input('start','Licence commencement'),input('expiry','Expiry')),
         <output>{selected?selected[0]+' / '+(special?'$'+(a.specialTotal||'______'):selected[3]):'—'}</output>,
-        input('inclusions',d[58],special,!special),'due','instalments','finance','utilities'
+        'inclusions','due','instalments','finance','utilities'
       ])}
       {text(68,70)}
     </>}
@@ -106,7 +109,7 @@ export function Schedule({i,a,update}) {
           <option value="">Choose…</option><option value="None">N/A</option><option>Occupant</option><option>Co-licensee</option>
         </select>
       ])}
-      <p>{d[29]}</p>{heading(30)}
+      <p>{d[29]}</p>{heading(30,true)}
       {register(31,5,'occupant')}
       <p>{d[34]}</p>{heading(35)}{text(36,38)}
       {details(38,[
@@ -121,18 +124,18 @@ export function Schedule({i,a,update}) {
         'asset','model','serial','plate','certificate','ownership','mobility','removal','size','beds'
       ])}
       {heading(27)}
-      <SheetTable wide headers={d.slice(28,31)} rows={d.slice(31,36).map((name,n)=>[
+      <SheetTable wide headers={[d[28],d[29],d[30]+' (Optional)']} rows={d.slice(31,36).map((name,n)=>[
         name,input('distance'+n,name+' — '+d[29]),input('note'+n,name+' — '+d[30])
       ])}/>
       <p>{d[36]}</p><p>Upload JPG, PNG or WebP images up to 20 MB each. Check that measurements remain legible in the preview.</p>{upload('plan','Dimensioned plan')}
-      {heading(37)}
+      {heading(37,true)}
       <SheetTable wide headers={d.slice(38,41)} rows={d.slice(41,53).map((name,n)=>[
         name,choice('facility'+n,name+' — '+d[39],options.facilities),
         <textarea className="form-control" aria-label={name+' — '+d[40]} rows={3}
           maxLength={2000} placeholder={'e.g. '+options.examples[n]}
           value={a['evidence'+n]||''} onChange={e=>update('evidence'+n,e.target.value)}/>
       ])}/>
-      <p>{d[53]}</p>{heading(54)}
+      <p>{d[53]}</p>{heading(54,true)}
       <p>Leave this register blank if there are no works to report.</p>{register(55,4,'work')}
       {heading(58)}<p>{d[59]}</p>
       <SheetTable headers={[d[60],'Photo upload']} rows={d.slice(62,68).map((name,n)=>[
@@ -186,7 +189,7 @@ function Registration({email,children}) {
   const i=status.pages[step], last=step===status.pages.length-1
   const update=(key,value)=>set(previous=>{
     const next={...previous,[key]:value}
-    if(key==='package' && value!=='E'){delete next.specialTotal;delete next.inclusions}
+    if(key==='package' && value!=='E') delete next.specialTotal
     if(/^work[0-3]_1$/.test(key) && value!=='Approved') delete next['permit'+key[4]]
     return next
   })
