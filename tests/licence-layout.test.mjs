@@ -29,6 +29,7 @@ test('match the 12 Word tables and five signature sections', async () => {
       })
       assert.match(html,/Proposed for Association review/)
       assert.match(html,/signature/i)
+      assert.doesNotMatch(html,/ required=""/)
       if(i<3) assert.match(html,/sheet-optional">Optional/)
       if(i===0){
         for(const pkg of ['', 'A','B','C','D','E']){

@@ -22,7 +22,7 @@ function validImage(key, value) {
 }
 const table = () => strapi.db.query('api::rhp-membership.rhp-membership')
 const members = () => strapi.documents('api::rhp-membership.rhp-membership')
-const props = ['Email', 'TenantType']
+const props = ['Email','TenantType','FirstName','LastName','ContactString','Contact']
 const sign = data => crypto.createHmac('sha256', strapi.config.get('server.app.keys')[0])
   .update('rhp-licence:' + data).digest('hex')
 
@@ -34,115 +34,117 @@ async function identify(ctx) {
   if (!member || member.Email !== ctx.request.body.email) return
   const tenantType = member.TenantType
   const pages = tenantType === 'Annual' ? [0,1,2,3,4] : tenantType === 'Permanent' ? [4] : []
-  return { pages, tenantType, documentId:id }
+  return { pages, tenantType, documentId:id, member }
 }
 
-function valid(a, pages, partial=false) {
-  if (!a || typeof a !== 'object' || Array.isArray(a)) return false
-  const allowed = new Set()
+function validContact(answers) {
+  return Boolean(answers.name?.trim() && answers.phone?.trim() &&
+    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(answers.email || ''))
+}
+
+function validAnswers(answers,pages) {
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return false
+  const allowed = new Set(['name','phone','email'])
   for (const i of pages) {
     for (const field of [...fields[i], 'signature'+i, 'accept'+i]) {
-      const key = field.replace('?','')
-      allowed.add(key)
-      if (partial && (a[key]===undefined || a[key]==='')) continue
-      if (imageKeys.includes(key)) {
-        if (!validImage(key,a[key])) return false
-      } else if (key === 'accept'+i) {
-        if (partial ? typeof a[key] !== 'boolean' : a[key] !== true) return false
-      } else if (!field.endsWith('?') || a[key] !== undefined) {
-        if (typeof a[key] !== 'string' || a[key].length > 2000 ||
-            (!partial && !field.endsWith('?') && !a[key].trim())) return false
-      }
+      allowed.add(field.replace('?',''))
     }
   }
-  if (Object.keys(a).some(k => !allowed.has(k))) return false
-  if (partial || !pages.includes(0)) return true
-  const date = s => /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s))
-  return ['A','B','C','D','E'].includes(a.package) &&
-    (a.package !== 'E' || Number(a.specialTotal)>0) &&
-    date(a.start) && date(a.expiry) && date(a.due) && a.start <= a.expiry &&
-    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email) &&
-    (!a.role || ['None','Occupant','Co-licensee'].includes(a.role)) &&
-    Object.entries(a).every(([key,value])=>{
-      if (!value) return true
-      if (/^facility\d+$/.test(key)) return options.facilities.includes(value)
-      if (/^work\d_1$/.test(key)) return options.permits.includes(value)
-      return true
-    })
+  return Object.entries(answers).every(([key,value])=>{
+    if (!allowed.has(key)) return false
+    if (/^accept\d$/.test(key)) return typeof value === 'boolean'
+    if (typeof value !== 'string') return false
+    if (!value) return true
+    if (imageKeys.includes(key)) return validImage(key,value)
+    if (value.length > 2000) return false
+    if (key==='package') return ['A','B','C','D','E'].includes(value)
+    if (key==='role') return ['None','Occupant','Co-licensee'].includes(value)
+    if (/^facility\d+$/.test(key)) return options.facilities.includes(value)
+    if (/^work\d_1$/.test(key)) return options.permits.includes(value)
+    return true
+  })
 }
 
 async function processRequest(ctx, action) {
   ctx.set('Cache-Control','no-store')
   const identity = await identify(ctx)
   if (!identity) return ctx.unauthorized()
-  const { pages, tenantType, documentId } = identity
-  const field = tenantType === 'Annual' ? 'AnnualLicence2027' : 'ResidentRules2027'
-  // JSON null can be stored as non-NULL text by the Strapi editor.
-  // Preserve any non-empty draft or published submission.
-  async function existing() {
-    const rows = await table().findMany({where:{documentId},select:['id',field]})
-    return rows.some(row=>{
-      const value = row[field]
-      return value != null && !(typeof value === 'string' && ['', 'null'].includes(value.trim()))
-    })
-  }
-  if (!pages.length || await existing()) {
-    ctx.body = { complete:true }
+  const { pages, tenantType, documentId, member } = identity
+  if (!pages.length) {
+    ctx.body={complete:true}
     return
   }
-  const draftField = tenantType==='Annual' ? 'AnnualDraft2027' : 'ResidentDraft2027'
-  async function loadDraft() {
-    const rows=await table().findMany({where:{documentId},select:['id',draftField]})
-    return rows.map(row=>row[draftField]).filter(d=>d?.revision && pages.includes(d.page))
-      .sort((a,b)=>b.savedAt.localeCompare(a.savedAt))[0] || null
+  const annual=tenantType==='Annual'
+  const field=annual?'AnnualLicence2027':'ResidentRules2027'
+  const draftField=annual?'AnnualDraft2027':'ResidentDraft2027'
+  async function readState() {
+    const rows=await table().findMany({where:{documentId},select:['id',field,draftField]})
+    const record=rows.map(row=>row[field]).find(item=>item?.answers)
+    const draft=rows.map(row=>row[draftField]).filter(item=>item?.revision)
+      .sort((a,b)=>b.savedAt.localeCompare(a.savedAt))[0]
+    return {record,draft,revision:draft?.revision || record?.revision || record?.submittedAt}
   }
   if (action==='status') {
-    ctx.body = { complete:false, pages, draft:await loadDraft() }
+    const {record,draft,revision}=await readState()
+    const answers={
+      name:[member.FirstName,member.LastName].filter(Boolean).join(' '),
+      phone:String(member.ContactString || member.Contact || ''),
+      email:member.Email,
+      ...record?.answers
+    }
+    if (annual && record) {
+      const row=await table().findOne({where:{documentId},select:['LicenceImages2027']})
+      for (const key of imageKeys) {
+        if (answers[key]==='LicenceImages2027.'+key) answers[key]=row?.LicenceImages2027?.[key] || ''
+      }
+    }
+    const complete=Boolean(record?.contactReviewedAt || draft?.contactReviewedAt)
+    ctx.body={complete,pages,answers,revision,draft:draft || null}
     return
   }
-  const {answers,page,revision}=ctx.request.body
+  const {answers,page,revision,confirmContact}=ctx.request.body
   const partial=action==='draft'
-  if ((partial && !pages.includes(page)) || !valid(answers,pages,partial))
+  if (!validAnswers(answers,pages) || (partial && page!==-1 && !pages.includes(page)))
     return ctx.badRequest('Invalid schedules')
-  // Ensure two open tabs cannot silently replace newer work.
-  async function save(data,response) {
-    await strapi.db.transaction(async ()=>{
-      if (await existing()) {
-        ctx.body={complete:true}
-        return
-      }
-      const current=await loadDraft()
-      if (current?.revision !== revision) {
-        ctx.status=409
-        ctx.body={error:'Newer draft available'}
-        return
-      }
-      const result=await table().updateMany({where:{documentId},data})
-      if (!result.count) return ctx.badRequest('Membership unavailable')
-      ctx.body=response
-    })
-  }
-  if (partial) {
-    const stamp={savedAt:new Date().toISOString(),revision:crypto.randomUUID()}
-    return save({[draftField]:{...stamp,answers,page}}, {complete:false,...stamp})
-  }
-  // Keep draft and published membership rows together without publishing unrelated edits.
-  const submittedAt = new Date()
-  const record = { tenantType, answers:{...answers}, submittedAt:submittedAt.toISOString() }
-  const data = { [field]:record }
-  if (pages.includes(2)) {
-    record.management = {
-      prefilledName:'John Du',
-      date:submittedAt.toLocaleDateString('en-AU',{timeZone:'Australia/Melbourne'})
+  if ((!partial || confirmContact) && !validContact(answers))
+    return ctx.badRequest('Check your name, phone and email.')
+  await strapi.db.transaction(async ()=>{
+    const current=await readState()
+    if (current.revision !== revision) {
+      ctx.status=409
+      ctx.body={error:'Newer registration available'}
+      return
     }
-    data.LicenceImages2027 = {}
-    for (const key of imageKeys) {
-      data.LicenceImages2027[key] = answers[key]
-      record.answers[key] = 'LicenceImages2027.'+key
+    const now=new Date()
+    const savedAt=now.toISOString()
+    const nextRevision=crypto.randomUUID()
+    const contactReviewedAt=confirmContact ? savedAt :
+      current.draft?.contactReviewedAt || current.record?.contactReviewedAt
+    if (!partial && !contactReviewedAt) return ctx.badRequest('Review your contact details first.')
+    const entry={answers:{...answers},contactReviewedAt,revision:nextRevision}
+    const data={}
+    if (partial) {
+      data[draftField]={...entry,page,savedAt}
+    } else {
+      const record={...current.record,...entry,tenantType,submittedAt:savedAt}
+      data[field]=record
+      data[draftField]=null
+      if (annual) {
+        record.management=record.management || {
+          prefilledName:'John Du',date:now.toLocaleDateString('en-AU',{timeZone:'Australia/Melbourne'})
+        }
+        data.LicenceImages2027={}
+        for (const key of imageKeys) {
+          if (!answers[key]) continue
+          data.LicenceImages2027[key]=answers[key]
+          record.answers[key]='LicenceImages2027.'+key
+        }
+      }
     }
-  }
-  data[draftField]=null
-  return save(data,{complete:true})
+    const result=await table().updateMany({where:{documentId},data})
+    if (!result.count) return ctx.badRequest('Membership unavailable')
+    ctx.body={complete:!partial,savedAt,revision:nextRevision}
+  })
 }
 
 module.exports = {

@@ -50,7 +50,7 @@ export default function LicenceImage({name,label,value,update}) {
     {value && <img src={value} alt={label+' preview'}/>}
     <label>{value?'Replace image':label}
       <input type="file" aria-label={label} accept="image/jpeg,image/png,image/webp"
-        required={!value} onChange={choose} className="form-control"/>
+        onChange={choose} className="form-control"/>
     </label>
     {reading && <small role="status">Preparing image…</small>}
     {error && <small role="alert" className="text-danger">{error}</small>}

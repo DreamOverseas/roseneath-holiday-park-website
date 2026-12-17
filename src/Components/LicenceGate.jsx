@@ -3,7 +3,7 @@ import options from '../../backend/strapi/src/api/rhp-licence/options.json'
 import Cookies from 'js-cookie'
 import React, {useState, useEffect, useRef} from 'react'
 import docs from '../../backend/strapi/src/api/rhp-licence/schedules.json'
-import fields from '../../backend/strapi/src/api/rhp-licence/fields.json'
+
 import '../Css/Licence.css'
 
 const range = count => Array.from({length:count}, (_,n)=>n)
@@ -41,7 +41,7 @@ export function Schedule({i,a,update}) {
   const heading=(n,allOptional=false)=><h3>{d[n]} {allOptional && optional}</h3>
   const office=<span className="office">Management use only</span>
 
-  function input(k,label,required=fields[i].includes(k)) {
+  function input(k,label,required=false) {
     const type=types[k]||'text'
     return <input key={k} type={type} aria-label={label} placeholder={k==='inclusions'?'e.g. 5 extra nights by agreement':type==='text'?label:undefined}
       className="form-control" value={a[k]||''} required={required}
@@ -53,8 +53,8 @@ export function Schedule({i,a,update}) {
   function details(start,values) {
     return <SheetTable headers={d.slice(start,start+2)} rows={values.map((v,n)=>{
       const label=d[start+2+n*2]
-      const isOptional=typeof v==='string'?fields[i].includes(v+'?'):
-        i===1 && (start===3 && n>=7 || start===38 && n===1)
+      const isOptional=typeof v==='string' ? !['name','phone','email'].includes(v) :
+        (i===0 && n<2) || (i===1 && (start===3 && n>=7 || start===38 && n===1)) || (i===2 && start===3)
       return [isOptional?<>{label} {optional}</>:label,typeof v==='string'?input(v,label):v]
     })}/>
   }
@@ -71,23 +71,24 @@ export function Schedule({i,a,update}) {
         return input(key,title,false)
       }))}/>
   }
-  const signature=input('signature'+i,i===2?'Owner signature':i===1?'Principal licensee signature':'Licensee signature',true)
+  const signature=input('signature'+i,i===2?'Owner signature':i===1?'Principal licensee signature':'Licensee signature')
   const confirmation=<label className="confirm">
-    <input required type="checkbox" checked={!!a['accept'+i]} onChange={e=>update('accept'+i,e.target.checked)}/>
+    <input type="checkbox" checked={!!a['accept'+i]} onChange={e=>update('accept'+i,e.target.checked)}/>
     {' '}I have read and confirm Schedule {i+1} and the information provided.
   </label>
   return <>
     <div className="sheet-company">{d[0]}</div>
     <h2>{d[1]}</h2>
     <p>{d[2]}</p>
+    <p>All items on this schedule are optional. Edit Person 1 details on the contact page.</p>
     {i===0 && <>
       <p>{d[3]}</p>
       <SheetTable wide headers={d.slice(4,9)} rows={packages.map(([name,nights,included,total])=>{
         const id=name[0]
-        return [<input id={'pkg-'+id} type="radio" required name="package" value={id} aria-label={name}
+        return [<input id={'pkg-'+id} type="radio" name="package" value={id} aria-label={name}
           checked={a.package===id} onChange={()=>update('package',id)}/>,
           <label className="package-name" htmlFor={'pkg-'+id}>{name}</label>,
-          nights,included,id==='E' && special?<div className="sheet-price">$ {input('specialTotal','Agreed total',true)}</div>:total]
+          nights,included,id==='E' && special?<div className="sheet-price">$ {input('specialTotal','Agreed total')}</div>:total]
       })}/>
       <p>{d[34]}</p>{heading(35)}
       <SheetTable headers={d.slice(36,38)} rows={range(5).map(n=>d.slice(38+2*n,40+2*n))}/>
@@ -103,7 +104,7 @@ export function Schedule({i,a,update}) {
     {i===1 && <>
       {details(3,[
         <output>{a.site} / {selected?.[0]}</output>,
-        'name','phone','email','address','emergency','identity',
+        ...['name','phone','email'].map(key=><output key={key}>{a[key]}</output>),'address','emergency','identity',
         ...['partner','contact','residence','partnerId'].map((k,n)=>input(k,d[19+n*2],false)),
         <select className="form-control" aria-label={d[27]} value={a.role||''} onChange={e=>update('role',e.target.value)}>
           <option value="">Choose…</option><option value="None">N/A</option><option>Occupant</option><option>Co-licensee</option>
@@ -154,10 +155,10 @@ export function Schedule({i,a,update}) {
   </>
 }
 
-async function request(action,email,answers,page,revision) {
+async function request(action,email,answers,page,revision,confirmContact) {
   const res = await fetch(import.meta.env.VITE_CMS_ENDPOINT+'/api/rhp-licence/'+action,{
     method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+Cookies.get('licenceSession')},
-    body:JSON.stringify({email,answers,page,revision})
+    body:JSON.stringify({email,answers,page,revision,confirmContact})
   })
   if (res.status===409) throw Error('A newer draft exists. Copy any unsaved changes before refreshing.')
   if (res.status===413) throw Error('The submission is too large. Please reduce image sizes and try again.')
@@ -173,6 +174,8 @@ export default function LicenceGate({email,tenant,children}) {
 function Registration({email,children}) {
   const [status,setStatus]=useState(null)
   const [step,setStep]=useState(0)
+  const [editing,setEditing]=useState(false)
+  const [resumeStep,setResumeStep]=useState(1)
   const [a,set]=useState({})
   const revision=useRef()
   const [notice,notify]=useState('')
@@ -187,20 +190,32 @@ function Registration({email,children}) {
     fail('')
     request('status',email).then(s=>{
       if(!active) return
+      revision.current=s.revision
+      const values=s.draft?.contactReviewedAt ? s.draft.answers : {...s.answers,...s.draft?.answers}
+      set(values)
+      setEditing(!s.complete)
       if(s.draft){
-        revision.current=s.draft.revision
-        set(s.draft.answers)
-        setStep(s.pages.indexOf(s.draft.page))
+        setResumeStep(Math.max(1,s.pages.indexOf(s.draft.page)+1))
+        if(s.complete && values.name?.trim() && values.phone?.trim() && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(values.email))
+          setStep(Math.max(0,s.pages.indexOf(s.draft.page)+1))
         notify('Draft restored · '+new Date(s.draft.savedAt).toLocaleString('en-AU'))
-      } else if(s.pages?.includes(1)) set({email})
+      }
       setStatus(s)
     }).catch(e=>active && fail(e.message))
     return ()=>{active=false}
   },[email,retry])
-  useEffect(()=>{if(status?.pages) top.current?.scrollIntoView({block:'start'})},[step,status])
-  if(status?.complete===true) return children
+  useEffect(()=>{if(status?.pages) top.current?.scrollIntoView({block:'start'})},[step,status?.pages,editing])
+  if(status && !editing) return <>
+    {status.pages && <div className="text-center mt-4">
+      <button className="btn btn-success" onClick={()=>setEditing(true)}>
+        {status.draft?'Resume registration':'Edit registration'} · 2027
+      </button>
+    </div>}
+    {children}
+  </>
   if(!status?.pages) return <div className="licence">{error || 'Checking registration…'} {error && <button onClick={()=>reload(retry+1)}>Retry</button>}</div>
-  const i=status.pages[step], last=step===status.pages.length-1
+  const pages=[-1,...status.pages]
+  const i=pages[step], last=step===pages.length-1
   const update=(key,value)=>{
     markDirty(true)
     set(previous=>{
@@ -210,7 +225,7 @@ function Registration({email,children}) {
     return next
     })
   }
-  async function save(target,submit=false){
+  async function save(target,submit=false,confirm=false){
     if(busy) return
     if(top.current.querySelector('.licence-image [role="status"]')){
       fail('Please wait until your image preview is ready.')
@@ -219,30 +234,57 @@ function Registration({email,children}) {
     fail('')
     wait(true)
     try {
-      const result=await request(submit?'submit':'draft',email,a,status.pages[target],revision.current)
-      if(result.complete){setStatus(result);return}
+      const result=await request(submit?'submit':'draft',email,a,pages[target],revision.current,confirm)
       revision.current=result.revision
+      if(submit){
+        setStatus({...status,complete:true,draft:null})
+        setStep(0)
+        setResumeStep(1)
+        markDirty(false)
+        notify('Registration saved')
+        setEditing(false)
+        window.scrollTo(0,0)
+        return
+      }
+      setStatus({...status,complete:status.complete || confirm,draft:true})
       markDirty(false)
       notify((target===step?'Draft saved':'Draft saved automatically')+' · '+showTime(result.savedAt))
       setStep(target)
+      if(target===0 && step>0) setResumeStep(step)
     } catch(e){
       fail((submit?'Submission failed. ':'Draft not saved. ')+e.message)
     } finally{wait(false)}
   }
   return <main className="licence" ref={top}>
-    <progress aria-label="Registration progress" max={status.pages.length} value={step+1}/>
-    <form key={i} onSubmit={e=>{e.preventDefault();save(last?step:step+1,last)}}>
+    <progress aria-label="Registration progress" max={pages.length} value={step+1}/>
+    <form key={i} noValidate={i!==-1} onSubmit={e=>{
+      e.preventDefault()
+      const finish=last || e.nativeEvent.submitter?.value==='finish'
+      save(finish?step:step===0?resumeStep:step+1,finish,i===-1)
+    }}>
       <fieldset disabled={busy}>
-        <Schedule i={i} a={a} update={update}/>
+        {i===-1 ? <>
+          <h2>Confirm your contact details</h2>
+          <p>Check the details for Person 1. Only these three fields are required. Changes apply to this registration.</p>
+          {['name','phone','email'].map(key=><label key={key}>
+            {{name:'Full name',phone:'Phone',email:'Email'}[key]} *
+            <input className="form-control" required maxLength={2000}
+              type={{name:'text',phone:'tel',email:'email'}[key]}
+              pattern={key==='email'?'.+@.+[.].+':'.*\\S.*'}
+              value={a[key]||''} onChange={e=>update(key,e.target.value)}/>
+          </label>)}
+        </> : <Schedule i={i} a={a} update={update}/>}
       </fieldset>
       <div className="draft-bar">
         {error && !busy ? <span role="alert" className="text-danger">{error}</span> :
           <span role="status">{busy?'Saving…':dirty?'Unsaved changes':notice || 'Your draft saves when you change pages.'}</span>}
         <button className="draft-save" type="button" disabled={busy} onClick={()=>save(step)}>Save draft</button>
       </div>
-      <div className="d-flex justify-content-between">
-        <button type="button" disabled={!step||busy} onClick={()=>save(step-1)}>Back</button>
-        <button type="submit" disabled={busy}>{last?'Submit & enter Member Centre':'Continue →'}</button>
+      <div className="d-flex flex-wrap gap-2 justify-content-between">
+        {step>1 && <button type="button" disabled={busy} onClick={()=>save(0)}>Contact details</button>}
+        {step>0 && <button type="button" disabled={busy} onClick={()=>save(step-1)}>Back</button>}
+        {!last && <button type="submit" disabled={busy}>{step?'Continue / skip page →':resumeStep>1?'Confirm & resume schedules':'Confirm & continue to schedules'}</button>}
+        <button type="submit" value="finish" disabled={busy}>{step?'Save & enter Member Centre':'Confirm & enter Member Centre'}</button>
       </div>
     </form>
   </main>
