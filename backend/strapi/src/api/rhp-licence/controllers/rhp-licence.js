@@ -76,9 +76,15 @@ async function processRequest(ctx, submit) {
   if (!identity) return ctx.unauthorized()
   const { pages, tenantType, documentId } = identity
   const field = tenantType === 'Annual' ? 'AnnualLicence2027' : 'ResidentRules2027'
-  const existing = () => table().findOne({
-    where: { documentId, [field]: { $notNull: true } }, select: ['id']
-  })
+  // JSON null can be stored as non-NULL text by the Strapi editor.
+  // Preserve any non-empty draft or published submission.
+  async function existing() {
+    const rows = await table().findMany({where:{documentId},select:['id',field]})
+    return rows.some(row=>{
+      const value = row[field]
+      return value != null && !(typeof value === 'string' && ['', 'null'].includes(value.trim()))
+    })
+  }
   if (!pages.length || await existing()) {
     ctx.body = { complete:true }
     return
@@ -104,11 +110,12 @@ async function processRequest(ctx, submit) {
       record.answers[key] = 'LicenceImages2027.'+key
     }
   }
-  const result = await table().updateMany({
-    where: { documentId, [field]: { $null:true } },
-    data
+  const saved = await strapi.db.transaction(async () => {
+    if (await existing()) return true
+    const result = await table().updateMany({where:{documentId},data})
+    return result.count > 0
   })
-  if (!result.count && !await existing()) return ctx.badRequest('Membership unavailable')
+  if (!saved) return ctx.badRequest('Membership unavailable')
   ctx.body = { complete:true }
 }
 

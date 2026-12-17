@@ -11,8 +11,8 @@ test('2027 registration, account isolation and repeat login', async t => {
   global.strapi = {
     config:{ get:()=>['test-only'] },
     documents:()=>({findFirst:()=>member,findOne:()=>member}),
-    db:{query:()=>({
-      findOne:({where})=>rows.get(where.documentId)?.[Object.keys(where)[1]],
+    db:{transaction:fn=>fn(),query:()=>({
+      findMany:({where})=>[rows.get(where.documentId) || {}],
       updateMany:({where,data})=>{
         assert.equal(where.documentId,member.documentId)
         const previous = rows.get(where.documentId)
@@ -48,6 +48,10 @@ test('2027 registration, account isolation and repeat login', async t => {
     assert.equal(await call('submit',{answers:{...answers,...change}}),400)
   }
   assert.equal(rows.size,0)
+  for (const value of [null,'null',' null ','']) {
+    rows.set('test',{AnnualLicence2027:value})
+    assert.equal((await call('status')).complete,false)
+  }
   assert.ok((await call('submit',{answers})).complete)
   token=(await call('session',{password:'test'})).token
   assert.ok((await call('status')).complete)
@@ -61,6 +65,10 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(rows.get('test').AnnualLicence2027.management.prefilledName,'John Du')
   assert.equal(rows.get('test').LicenceImages2027.photo0,jpeg)
   assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Test')
+  rows.get('test').ResidentRules2027='null'
+  assert.deepEqual((await call('status')).pages,[4])
+  assert.ok((await call('submit',{answers:{accept4:true,signature4:'Second'}})).complete)
+  assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Second')
   member.TenantType='Guest'
   assert.ok((await call('status')).complete)
 })
