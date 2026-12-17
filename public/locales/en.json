@@ -1,4 +1,4 @@
-﻿{
+{
   "telephone": "Telephone",
   "email": "Email",
   "address": "Address",
@@ -183,7 +183,8 @@
   "register": "<h5>Register</h5><small style='display: inline-block; height: 2.6em; color: #6c757d;'>For New Costomers & Visiters, Please Register Here</small>",
   "login_username": "User Name",
   "login_pwd": "Password",
-  "login_pwd_info": "Password should be over 8 charactors.",
+  "login_pwd_info": "Use 8–64 characters, up to 72 UTF-8 bytes.",
+  "member_pwd_limit": "Use up to 64 characters and 72 UTF-8 bytes.",
   "login_comf_pwd": "Comfirm Password",
   "login_vrf_code": "Verification Code",
   "login_sent": "Sent",
