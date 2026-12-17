@@ -81,3 +81,12 @@
 .licence .sheet:has(textarea) {table-layout:fixed}
 .licence .sheet:has(textarea) th:last-child {width:40%}
 .licence .sheet:has(textarea) th:nth-child(2) {width:29%}
+.licence .sheet-optional {
+  display:inline-block;
+  font:600 .8rem/1.5 system-ui,sans-serif;
+  padding:1px 8px;
+  vertical-align:middle;
+  border-radius:6px;
+  background:#e3f0eb;
+  color:#225649;
+}
