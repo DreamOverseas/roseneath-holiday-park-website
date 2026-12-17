@@ -52,7 +52,25 @@ test('2027 registration, account isolation and repeat login', async t => {
     rows.set('test',{AnnualLicence2027:value})
     assert.equal((await call('status')).complete,false)
   }
-  assert.ok((await call('submit',{answers})).complete)
+  assert.equal(await call('draft',{page:9,answers:{}}),400)
+  assert.equal(await call('draft',{page:1,answers:{unexpected:'value'}}),400)
+  assert.equal(await call('draft',{page:2,answers:{photo0:'invalid'}}),400)
+  const partial={site:'TEST',photo0:jpeg,accept0:false}
+  const first=await call('draft',{page:2,answers:partial})
+  assert.ok(first.revision)
+  token=(await call('session',{password:'test'})).token
+  const restored=await call('status')
+  assert.equal(restored.complete,false)
+  assert.deepEqual(restored.draft.answers,partial)
+  assert.equal(restored.draft.page,2)
+  const back=await call('draft',{page:1,answers:partial,revision:first.revision})
+  assert.equal((await call('status')).draft.page,1)
+  assert.equal((await call('draft',{page:0,answers:{},revision:first.revision})).error,'Newer draft available')
+  assert.equal((await call('submit',{answers,revision:first.revision})).error,'Newer draft available')
+  assert.equal(await call('submit',{answers:partial,revision:back.revision}),400)
+  assert.ok((await call('submit',{answers,revision:back.revision})).complete)
+  assert.equal(rows.get('test').AnnualDraft2027,null)
+  assert.ok((await call('draft',{page:2,answers:partial})).complete)
   token=(await call('session',{password:'test'})).token
   assert.ok((await call('status')).complete)
   assert.ok((await call('submit',{answers})).complete)
@@ -62,7 +80,10 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(rows.get('test').AnnualLicence2027.answers.package,'E')
   member.TenantType='Permanent'
   assert.deepEqual((await call('status')).pages,[4])
-  assert.ok((await call('submit',{answers:{accept4:true,signature4:'Test'}})).complete)
+  const resident=await call('draft',{page:4,answers:{accept4:false}})
+  assert.equal((await call('status')).draft.page,4)
+  assert.ok((await call('submit',{answers:{accept4:true,signature4:'Test'},revision:resident.revision})).complete)
+  assert.equal(rows.get('test').ResidentDraft2027,null)
   assert.equal(rows.size,1)
   assert.equal(rows.get('test').AnnualLicence2027.answers.package,'E')
   assert.equal(rows.get('test').AnnualLicence2027.management.prefilledName,'John Du')

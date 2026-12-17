@@ -150,15 +150,16 @@ export function Schedule({i,a,update}) {
       {pair(<label>{i===2?'Owner':'Licensee'} signature: {signature}</label>,'Date: '+today)}
       {(i===0 || i===2) && pair(<span>Management signature: <strong>John Du</strong> <small>(prefilled)</small></span>,'Date: '+today)}
     </div>}
-    <p>Signatures are dated when submitted. Changes are saved only on final submission.</p>
+    <p>Signatures are dated when submitted. Changing pages saves a draft. Only the final submission completes registration.</p>
   </>
 }
 
-async function request(action,email,answers) {
+async function request(action,email,answers,page,revision) {
   const res = await fetch(import.meta.env.VITE_CMS_ENDPOINT+'/api/rhp-licence/'+action,{
     method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+Cookies.get('licenceSession')},
-    body:JSON.stringify({email,answers})
+    body:JSON.stringify({email,answers,page,revision})
   })
+  if (res.status===409) throw Error('A newer draft exists. Copy any unsaved changes before refreshing.')
   if (res.status===413) throw Error('The submission is too large. Please reduce image sizes and try again.')
   if (!res.ok) throw Error(res.status===401 ? 'Please log out and sign in again.' : 'Unable to verify your registration. Please try again.')
   return res.json()
@@ -172,7 +173,11 @@ export default function LicenceGate({email,tenant,children}) {
 function Registration({email,children}) {
   const [status,setStatus]=useState(null)
   const [step,setStep]=useState(0)
-  const [a,set]=useState({email})
+  const [a,set]=useState({})
+  const revision=useRef()
+  const [notice,notify]=useState('')
+  const [dirty,markDirty]=useState(false)
+  const showTime=value=>new Date(value).toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'})
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
   const [retry,reload]=useState(0)
@@ -180,36 +185,64 @@ function Registration({email,children}) {
   useEffect(()=>{
     let active=true
     fail('')
-    request('status',email).then(s=>active && setStatus(s)).catch(e=>active && fail(e.message))
+    request('status',email).then(s=>{
+      if(!active) return
+      if(s.draft){
+        revision.current=s.draft.revision
+        set(s.draft.answers)
+        setStep(s.pages.indexOf(s.draft.page))
+        notify('Draft restored · '+new Date(s.draft.savedAt).toLocaleString('en-AU'))
+      } else if(s.pages?.includes(1)) set({email})
+      setStatus(s)
+    }).catch(e=>active && fail(e.message))
     return ()=>{active=false}
   },[email,retry])
   useEffect(()=>{if(status?.pages) top.current?.scrollIntoView({block:'start'})},[step,status])
   if(status?.complete===true) return children
   if(!status?.pages) return <div className="licence">{error || 'Checking registration…'} {error && <button onClick={()=>reload(retry+1)}>Retry</button>}</div>
   const i=status.pages[step], last=step===status.pages.length-1
-  const update=(key,value)=>set(previous=>{
+  const update=(key,value)=>{
+    markDirty(true)
+    set(previous=>{
     const next={...previous,[key]:value}
     if(key==='package' && value!=='E') delete next.specialTotal
     if(/^work[0-3]_1$/.test(key) && value!=='Approved') delete next['permit'+key[4]]
     return next
-  })
-  async function proceed(e){
-    e.preventDefault()
+    })
+  }
+  async function save(target,submit=false){
+    if(busy) return
+    if(top.current.querySelector('.licence-image [role="status"]')){
+      fail('Please wait until your image preview is ready.')
+      return
+    }
     fail('')
-    if(!last) return setStep(step+1)
     wait(true)
-    try {setStatus(await request('submit',email,a))}
-    catch(e){fail(e.message)}
-    finally{wait(false)}
+    try {
+      const result=await request(submit?'submit':'draft',email,a,status.pages[target],revision.current)
+      if(result.complete){setStatus(result);return}
+      revision.current=result.revision
+      markDirty(false)
+      notify((target===step?'Draft saved':'Draft saved automatically')+' · '+showTime(result.savedAt))
+      setStep(target)
+    } catch(e){
+      fail((submit?'Submission failed. ':'Draft not saved. ')+e.message)
+    } finally{wait(false)}
   }
   return <main className="licence" ref={top}>
     <progress aria-label="Registration progress" max={status.pages.length} value={step+1}/>
-    <form key={i} onSubmit={proceed}>
-      <Schedule i={i} a={a} update={update}/>
-      {error && <p role="alert" className="text-danger">{error}</p>}
+    <form key={i} onSubmit={e=>{e.preventDefault();save(last?step:step+1,last)}}>
+      <fieldset disabled={busy}>
+        <Schedule i={i} a={a} update={update}/>
+      </fieldset>
+      <div className="draft-bar">
+        {error && !busy ? <span role="alert" className="text-danger">{error}</span> :
+          <span role="status">{busy?'Saving…':dirty?'Unsaved changes':notice || 'Your draft saves when you change pages.'}</span>}
+        <button className="draft-save" type="button" disabled={busy} onClick={()=>save(step)}>Save draft</button>
+      </div>
       <div className="d-flex justify-content-between">
-        <button type="button" disabled={!step||busy} onClick={()=>setStep(step-1)}>Back</button>
-        <button disabled={busy}>{busy?'Saving…':last?'Submit & enter Member Centre':'Continue →'}</button>
+        <button type="button" disabled={!step||busy} onClick={()=>save(step-1)}>Back</button>
+        <button type="submit" disabled={busy}>{last?'Submit & enter Member Centre':'Continue →'}</button>
       </div>
     </form>
   </main>
