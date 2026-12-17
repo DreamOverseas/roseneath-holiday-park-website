@@ -35,7 +35,7 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(await call('status',{email:'other@example.org'}),401)
   assert.deepEqual((await call('status')).pages,[0,1,2,3,4])
   const answers=Object.fromEntries(fields.flat().filter(k=>!k.endsWith('?')).map(k=>[k,'test']))
-  Object.assign(answers,{role:'None',package:'A',email:member.Email,start:'2027-01-01',expiry:'2027-12-31',due:'2027-01-01'})
+  Object.assign(answers,{occupant0_0:'Test',work3_2:'Pending',note4:'Clear',evidence11:'Ref',role:'None',package:'A',email:member.Email,start:'2027-01-01',expiry:'2027-12-31',due:'2027-01-01'})
   for(let i=0;i<5;i++){
     answers['signature'+i]='Test'
     answers['accept'+i]=true

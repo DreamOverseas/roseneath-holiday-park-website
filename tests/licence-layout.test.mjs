@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import React from 'react'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {createServer} from 'vite'
+
+test('match the 12 Word tables and five signature sections', async () => {
+  const server = await createServer({
+    configFile:false, server:{middlewareMode:true,hmr:false,watch:null},
+    optimizeDeps:{noDiscovery:true}, appType:'custom'
+  })
+  try {
+    const {Schedule}=await server.ssrLoadModule('/src/Components/LicenceGate.jsx')
+    const dimensions=[
+      [[6,5],[6,2],[9,2]],
+      [[13,2],[6,3],[7,2]],
+      [[12,2],[6,3],[13,3],[5,3],[7,2],[9,2]],
+      [],[]
+    ]
+    for(const [i,sizes] of dimensions.entries()){
+      const html=renderToStaticMarkup(React.createElement(Schedule,{i,a:{package:'E'},update(){}}))
+      const tables=[...html.matchAll(/<table .*?<\/table>/gs)]
+      assert.equal(tables.length,sizes.length)
+      tables.forEach(([table],j)=>{
+        const [rows,cols]=sizes[j]
+        assert.equal(table.match(/<tr>/g).length,rows)
+        assert.equal(table.match(/<th /g).length,cols)
+        assert.equal(table.match(/<td>/g).length,cols*(rows-1))
+      })
+      assert.match(html,/Proposed for Association review/)
+      assert.match(html,/signature/i)
+      assert.doesNotMatch(html,/\(optional\)/i)
+      if(i===0){
+        assert.equal(html.match(/type="radio"/g).length,5)
+        assert.match(html,/Agreed total/)
+      }
+    }
+  } finally { await server.close() }
+})
