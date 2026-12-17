@@ -30,6 +30,14 @@ test('match the 12 Word tables and five signature sections', async () => {
       assert.match(html,/Proposed for Association review/)
       assert.match(html,/signature/i)
       assert.doesNotMatch(html,/\(optional\)/i)
+      if(i===0 || i===2) assert.match(html,/John Du/)
+      if(i===1) assert.doesNotMatch(html,/<(?:input|select)[^>]*aria-label="[^"]*partner[^"]*"[^>]*required/i)
+      if(i===2){
+        assert.equal(html.match(/type="file"/g).length,7)
+        assert.equal(html.match(/<select/g).length,16)
+        assert.equal(html.match(/<textarea/g).length,12)
+        assert.doesNotMatch(html,/<(?:textarea|select)[^>]*required/)
+      }
       if(i===0){
         assert.equal(html.match(/type="radio"/g).length,5)
         assert.match(html,/Agreed total/)
