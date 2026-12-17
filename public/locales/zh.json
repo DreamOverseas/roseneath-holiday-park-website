@@ -1,4 +1,4 @@
-﻿{
+{
   "telephone": "电话",
   "email": "电子邮箱",
   "address": "地址",
@@ -183,7 +183,8 @@
   "register": "<h5>注册</h5><small style='display: inline-block; height: 2.6em; color: #6c757d;'>新用户/访客请点击这里注册</small>",
   "login_username": "用户名",
   "login_pwd": "密码",
-  "login_pwd_info": "密码为至少8位任意数字/字母/字符组合",
+  "login_pwd_info": "密码长度为 8–64 位，UTF-8 编码后不超过 72 字节。",
+  "member_pwd_limit": "密码最长 64 位，UTF-8 编码后不超过 72 字节。",
   "login_comf_pwd": "确认密码",
   "login_vrf_code": "验证码",
   "login_sent": "已发送",
