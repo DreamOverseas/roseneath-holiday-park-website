@@ -7,11 +7,12 @@ const docs = require('../backend/strapi/src/api/rhp-licence/schedules.json')
 test('2027 registration, account isolation and repeat login', async t => {
   for (const doc of docs) assert.match(doc[2], /Proposed for Association review/)
   const rows = new Map()
-  const member = {documentId:'test',Email:'test@example.org',TenantType:'Annual'}
+  const member = {documentId:'test',Email:'test@example.org',TenantType:'Annual',FirstName:'A',LastName:'Test',ContactString:'0400000000'}
   global.strapi = {
     config:{ get:()=>['test-only'] },
     documents:()=>({findFirst:()=>member,findOne:()=>member}),
     db:{transaction:fn=>fn(),query:()=>({
+      findOne:({where})=>rows.get(where.documentId),
       findMany:({where})=>[rows.get(where.documentId) || {}],
       updateMany:({where,data})=>{
         assert.equal(where.documentId,member.documentId)
@@ -42,8 +43,12 @@ test('2027 registration, account isolation and repeat login', async t => {
     answers['signature'+i]='Test'
     answers['accept'+i]=true
   }
-  assert.equal(await call('submit',{answers:{...answers,accept3:false}}),400)
-  assert.equal(await call('submit',{answers:{...answers,package:'E'}}),400)
+  const contact={name:'A Test',phone:'0400000000',email:member.Email}
+  assert.deepEqual((await call('status')).answers,contact)
+  for(const key of Object.keys(contact)){
+    assert.equal(await call('submit',{confirmContact:true,answers:{...contact,[key]:''}}),400)
+  }
+  assert.equal(await call('submit',{answers:contact}),400)
   for(const change of [{photo0:'not an image'},{plan:''},{facility1:'unknown'},{work1_1:'bad choice'}]){
     assert.equal(await call('submit',{answers:{...answers,...change}}),400)
   }
@@ -65,24 +70,27 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(restored.draft.page,2)
   const back=await call('draft',{page:1,answers:partial,revision:first.revision})
   assert.equal((await call('status')).draft.page,1)
-  assert.equal((await call('draft',{page:0,answers:{},revision:first.revision})).error,'Newer draft available')
-  assert.equal((await call('submit',{answers,revision:first.revision})).error,'Newer draft available')
+  assert.equal((await call('draft',{page:0,answers:{},revision:first.revision})).error,'Newer registration available')
+  assert.equal((await call('submit',{answers,revision:first.revision,confirmContact:true})).error,'Newer registration available')
   assert.equal(await call('submit',{answers:partial,revision:back.revision}),400)
-  assert.ok((await call('submit',{answers,revision:back.revision})).complete)
+  assert.ok((await call('submit',{answers,revision:back.revision,confirmContact:true})).complete)
   assert.equal(rows.get('test').AnnualDraft2027,null)
-  assert.ok((await call('draft',{page:2,answers:partial})).complete)
+  assert.ok((await call('draft',{page:2,answers:partial})).error)
   token=(await call('session',{password:'test'})).token
   assert.ok((await call('status')).complete)
-  assert.ok((await call('submit',{answers})).complete)
+  const saved=await call('status')
+  assert.equal(saved.answers.photo0,jpeg)
+  assert.ok((await call('submit',{answers:{...saved.answers,site:'modified'},revision:saved.revision})).complete)
+  assert.equal((await call('status')).answers.site,'modified')
   assert.equal(rows.size,1)
   rows.get('test').AnnualLicence2027=null
-  assert.ok((await call('submit',{answers:{...answers,package:'E',specialTotal:'4000'}})).complete)
+  assert.ok((await call('submit',{confirmContact:true,answers:{...answers,package:'E',specialTotal:'4000'}})).complete)
   assert.equal(rows.get('test').AnnualLicence2027.answers.package,'E')
   member.TenantType='Permanent'
   assert.deepEqual((await call('status')).pages,[4])
   const resident=await call('draft',{page:4,answers:{accept4:false}})
   assert.equal((await call('status')).draft.page,4)
-  assert.ok((await call('submit',{answers:{accept4:true,signature4:'Test'},revision:resident.revision})).complete)
+  assert.ok((await call('submit',{confirmContact:true,answers:{...contact,accept4:true,signature4:'Test'},revision:resident.revision})).complete)
   assert.equal(rows.get('test').ResidentDraft2027,null)
   assert.equal(rows.size,1)
   assert.equal(rows.get('test').AnnualLicence2027.answers.package,'E')
@@ -91,8 +99,8 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Test')
   rows.get('test').ResidentRules2027='null'
   assert.deepEqual((await call('status')).pages,[4])
-  assert.ok((await call('submit',{answers:{accept4:true,signature4:'Second'}})).complete)
-  assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Second')
+  assert.ok((await call('submit',{confirmContact:true,answers:contact})).complete)
+  assert.deepEqual(rows.get('test').ResidentRules2027.answers,contact)
   member.TenantType='Guest'
   assert.ok((await call('status')).complete)
 })
