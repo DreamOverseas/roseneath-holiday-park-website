@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { exceedsPasswordLimit } from '../utils/memberPassword.mjs';
 import Cookies from 'js-cookie';
 import { useTranslation } from 'react-i18next';
 import '../Css/Tailwind.css';
@@ -137,6 +138,11 @@ const DetailUpdateBtn = () => {
     }
     const { email } = JSON.parse(userCookie);
 
+    if (exceedsPasswordLimit(newPassword)) {
+      setError(t('member_pwd_limit'));
+      setPwdUpdating(false);
+      return;
+    }
     // Validate password match
     if (newPassword !== confirmPassword) {
       setError('New password and confirm password do not match.');
@@ -486,6 +492,7 @@ const DetailUpdateBtn = () => {
               {/* New Password */}
               <div className="mb-4 relative">
                 <label className="block text-sm font-medium mb-1">{t("update_pwd.new")}</label>
+                <small>{t('member_pwd_limit')}</small>
                 <input
                   type={showNew ? "text" : "password"}
                   placeholder={t("update_detail.placeholder")}

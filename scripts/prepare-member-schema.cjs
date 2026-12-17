@@ -15,6 +15,12 @@ const fields = {
 };
 
 let changed = false;
+const password = schema.attributes.Password;
+if (!password) throw new Error('Membership Password attribute missing');
+if (password.maxLength != null && Number(password.maxLength) < 64) {
+  password.maxLength = 64;
+  changed = true;
+}
 for (const [field, definition] of Object.entries(fields)) {
   const existing = schema.attributes[field];
   if (existing && existing.type !== definition.type) throw new Error(`Incompatible member finance field: ${field}`);
