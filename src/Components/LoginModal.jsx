@@ -17,13 +17,13 @@ const LoginModal = ({ show, handleClose }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
 
-  // State to manage the active tab. Default is 'register'
+  // State to manage the active tab. Default is 'login'
   const [activeTab, setActiveTab] = useState(() => {
     const urlTab = searchParams.get('tab');
     if (urlTab === 'login' || urlTab === 'register') {
       return urlTab;
     }
-    return 'register'; // default
+    return 'login';
   });
 
   /* Registration form state variables */
@@ -244,7 +244,7 @@ const LoginModal = ({ show, handleClose }) => {
 
     try {
       // Send a POST request with the login credentials.
-      const res = await fetch(`${CMS_endpoint}/api/rhp-memberships/verify-password`, {
+      const res = await fetch(`${CMS_endpoint}/api/rhp-licence/session`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -263,8 +263,11 @@ const LoginModal = ({ show, handleClose }) => {
       }
       // On success, fetch the full user details using the provided email.
       if (res.ok) {
+        const {token} = await res.json();
+        if (!token) throw Error('Missing session');
+        Cookies.set('licenceSession', token, {sameSite:'strict', secure:window.location.protocol === 'https:'});
         const userRes = await fetch(
-          `${CMS_endpoint}/api/rhp-memberships?filters[Email][$eq]=${loginEmail}`,
+          `${CMS_endpoint}/api/rhp-memberships?filters[Email][$eq]=${encodeURIComponent(loginEmail)}`,
           {
             method: 'GET',
             headers: {
@@ -315,7 +318,7 @@ const LoginModal = ({ show, handleClose }) => {
   };
 
   return (
-    <Modal show={show} onHide={handleCloseModal} centered>
+    <Modal dialogClassName="park-login" show={show} onHide={handleCloseModal} centered>
       {/* Modal Header with dynamic title based on active tab */}
       <Modal.Header closeButton>
         <Modal.Title><b>{activeTab === 'register' ? `${t("register_button")}` : `${t("login_button")}`}</b></Modal.Title>
@@ -332,7 +335,7 @@ const LoginModal = ({ show, handleClose }) => {
           fill 
           justify
         >
-          <Tab eventKey="register" title={<span dangerouslySetInnerHTML={{__html: t("register")}} />}>
+          <Tab eventKey="register" title={t("register_button")}>
             <Form className="mt-3">
               {/* User Name Field */}
               <Form.Group controlId="regUserName" className="mb-3">
@@ -420,13 +423,13 @@ const LoginModal = ({ show, handleClose }) => {
             </Form>
           </Tab>
 
-          <Tab eventKey="login" title={<span dangerouslySetInnerHTML={{__html: t("login")}} />}>
-            <Form className="mt-3">
+          <Tab eventKey="login" title={t("login_button")}>
+            <Form className="mt-3" onSubmit={event => { event.preventDefault(); handleLogin(); }}>
               <Form.Group controlId="loginEmail" className="mb-3">
                 <Form.Label>{t("email")}</Form.Label>
                 <Form.Control
                   type="email"
-                  value={loginEmail}
+                  autoComplete="username" value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                 />
               </Form.Group>
@@ -435,7 +438,7 @@ const LoginModal = ({ show, handleClose }) => {
                 <Form.Label>{t("login_pwd")}</Form.Label>
                 <Form.Control
                   type="password"
-                  value={loginPassword}
+                  autoComplete="current-password" value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                 />
               </Form.Group>
@@ -443,7 +446,7 @@ const LoginModal = ({ show, handleClose }) => {
               {loginError && <p className="text-danger">{loginError}</p>}
 
               <div className="text-end d-grid gap-2">
-                <Button variant="primary" onClick={handleLogin}>
+                <Button variant="primary" type="submit">
                   {t("login_button")}
                 </Button>
               </div>

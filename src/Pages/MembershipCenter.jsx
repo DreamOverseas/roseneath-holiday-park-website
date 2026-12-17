@@ -12,6 +12,8 @@ import News from '../Components/News.jsx';
 import AnnualBooking from '../Components/AnnualBooking.jsx';
 import MembershipManual from '../Components/MembershipManual.jsx';
 
+import LicenceGate from '../Components/LicenceGate';
+
 const MemberCenter = () => {
     const [user, setUser] = useState(null);
     const navigate = useNavigate();
@@ -25,14 +27,12 @@ const MemberCenter = () => {
         async function fetchAndSetUserData() {
             // Attempt to get the 'user' from a cookie
             const userCookie = Cookies.get('user');
-            if (userCookie) {
-                setUser(JSON.parse(userCookie));
-            } else {
+            if (!userCookie) {
                 navigate('/');
                 return;
             }
 
-            const apiUrl = `${CMSEndpoint}/api/rhp-memberships?filters[Email][$eq]=${JSON.parse(userCookie).email}`;
+            const apiUrl = `${CMSEndpoint}/api/rhp-memberships?filters[Email][$eq]=${encodeURIComponent(JSON.parse(userCookie).email)}`;
 
             try {
                 // Make the API call to fetch the user data
@@ -99,12 +99,13 @@ const MemberCenter = () => {
         setUser(userCookie);
     }
 
+    if (loading) return <p className="text-center my-5">Loading membership…</p>;
     if (!user) {
         return null;
     }
 
     return (
-        <Container className="my-5 member-center">
+        <LicenceGate tenant={user.tenant_type} key={user.email} email={user.email}><Container className="my-5 member-center">
             <div className="member-center-floating-actions">
                 <Button variant="primary" onClick={() => navigate('/roomlist')}>
                     {t("Booking")}
@@ -229,7 +230,7 @@ const MemberCenter = () => {
             <br />
             <News userType="forAnnual"/>
 
-        </Container>
+        </Container></LicenceGate>
     );
 };
 
