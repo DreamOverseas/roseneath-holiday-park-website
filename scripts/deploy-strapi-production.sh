@@ -19,7 +19,7 @@ scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 unit=strapi-media360.service
 service_user=strapi-svc
 source_root="$stage/backend/strapi/src/api"
-modules=(rhp-finance rhp-finance-event rhp-bank-transaction)
+modules=(rhp-finance rhp-finance-event rhp-bank-transaction rhp-licence)
 membership=src/api/rhp-membership/content-types/rhp-membership/schema.json
 app=$(systemctl show --value -p WorkingDirectory "$unit")
 group=$(systemctl show --value -p Group "$unit")
@@ -38,6 +38,7 @@ systemctl is-active --quiet "$unit"
 
 for module in "${modules[@]}"; do
   test -d "$source_root/$module"
+  if [[ "$module" == rhp-licence ]]; then mkdir -p src/api/rhp-licence; fi
   test -d "src/api/$module"
   unsupported=$(find "$source_root/$module" ! -type f ! -type d -print -quit)
   [[ -z "$unsupported" ]]

@@ -1,0 +1,59 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const controller = require('../backend/strapi/src/api/rhp-licence/controllers/rhp-licence')
+const fields = require('../backend/strapi/src/api/rhp-licence/fields.json')
+const docs = require('../backend/strapi/src/api/rhp-licence/schedules.json')
+
+test('2027 registration, account isolation and repeat login', async t => {
+  for (const doc of docs) assert.match(doc[2], /Proposed for Association review/)
+  const rows = new Map()
+  const member = {documentId:'test',Email:'test@example.org',TenantType:'Annual'}
+  global.strapi = {
+    config:{ get:()=>['test-only'] },
+    documents:()=>({findFirst:()=>member,findOne:()=>member}),
+    db:{query:()=>({
+      findOne:({where})=>rows.get(where.documentId)?.[Object.keys(where)[1]],
+      updateMany:({where,data})=>{
+        assert.equal(where.documentId,member.documentId)
+        const previous = rows.get(where.documentId)
+        rows.set(where.documentId,{...previous,...data})
+        return {count:1}
+      }
+    })}
+  }
+  t.after(()=>delete global.strapi)
+  t.mock.method(global,'fetch',async (_,opts)=>({ok:JSON.parse(opts.body).password==='test'}))
+  let token
+  async function call(action,body={}) {
+    const ctx={request:{body:{email:member.Email,...body}},set(){},get:()=> 'Bearer '+token,
+      unauthorized:()=>ctx.body=401,badRequest:()=>ctx.body=400}
+    await controller[action](ctx)
+    return ctx.body
+  }
+  assert.equal(await call('session',{password:'wrong'}),401)
+  token=(await call('session',{password:'test'})).token
+  assert.equal(await call('status',{email:'other@example.org'}),401)
+  assert.deepEqual((await call('status')).pages,[0,1,2,3,4])
+  const answers=Object.fromEntries(fields.flat().filter(k=>!k.endsWith('?')).map(k=>[k,'test']))
+  Object.assign(answers,{role:'None',package:'A',email:member.Email,start:'2027-01-01',expiry:'2027-12-31',due:'2027-01-01'})
+  for(let i=0;i<5;i++){
+    answers['signature'+i]='Test'
+    answers['accept'+i]=true
+  }
+  assert.equal(await call('submit',{answers:{...answers,accept3:false}}),400)
+  assert.equal(await call('submit',{answers:{...answers,package:'E'}}),400)
+  assert.equal(rows.size,0)
+  assert.ok((await call('submit',{answers})).complete)
+  token=(await call('session',{password:'test'})).token
+  assert.ok((await call('status')).complete)
+  assert.ok((await call('submit',{answers})).complete)
+  assert.equal(rows.size,1)
+  member.TenantType='Permanent'
+  assert.deepEqual((await call('status')).pages,[4])
+  assert.ok((await call('submit',{answers:{accept4:true,signature4:'Test'}})).complete)
+  assert.equal(rows.size,1)
+  assert.equal(rows.get('test').AnnualLicence2027.answers.package,'A')
+  assert.equal(rows.get('test').ResidentRules2027.answers.signature4,'Test')
+  member.TenantType='Guest'
+  assert.ok((await call('status')).complete)
+})
