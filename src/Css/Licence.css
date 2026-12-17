@@ -38,3 +38,37 @@
 .licence input[type=checkbox] {accent-color:#146357;width:18px;height:18px}
 .licence button:disabled {opacity:.45}
 .licence select {white-space:normal}
+
+.licence {max-width:980px}
+.licence h3 {font-size:1.2rem;font-weight:700;margin:1.7rem 0 .6rem}
+.licence h2 {margin:10px 0}
+.sheet-company {font-size:.78rem;font-weight:700;letter-spacing:.09em;color:#28675b}
+.sheet-scroll {overflow-x:auto;margin:1rem 0 1.4rem}
+.sheet {width:100%;border-collapse:collapse;color:#183f39;font-size:.96rem}
+.sheet th,.sheet td {border:1px solid #b6ccc5;padding:10px 12px;vertical-align:middle}
+.sheet th {background:#174d44;color:#fff;font-weight:600}
+.sheet td:first-child {width:36%;font-weight:500}
+.sheet tr:nth-child(even) {background:#f5f9f7}
+.sheet tr:has(input:checked) {background:#e1f3e8;box-shadow:inset 4px 0 #146357}
+.sheet tr:has(input[type=radio]) td:first-child,.sheet th:first-child:nth-last-child(5) {width:64px;text-align:center}
+.sheet input[type=radio] {width:19px;height:19px;accent-color:#146357;cursor:pointer;vertical-align:middle}
+.sheet .package-name {cursor:pointer;margin:0}
+.sheet .form-control {margin:0;min-width:0;font-size:1rem;border-radius:6px;padding:7px}
+.sheet-pair,.sheet-price {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sheet-pair>div {flex:1 1 145px;min-width:0}
+.sheet-price {flex-wrap:nowrap;min-width:105px}
+.sheet-sign {padding:8px 0 16px}
+.sheet-sign label {width:100%;margin:0 0 16px}
+.sheet .office {color:#546b65;font-style:italic}
+@media(max-width:760px) {
+  .licence {margin:14px auto;padding:14px}
+  .sheet th,.sheet td {padding:7px;font-size:.88rem;overflow-wrap:anywhere}
+  .sheet.wide {min-width:540px}
+  .sheet.wide td:first-child {width:31%}
+  .sheet.wide tr:has(input[type=radio]) td:first-child {width:54px}
+  .sheet-scroll {scrollbar-width:thin}
+}
+.sheet-hint {display:none}
+@media(max-width:575px){
+  .sheet-hint {display:block;position:sticky;left:0;color:#42665b;margin-bottom:6px}
+}
