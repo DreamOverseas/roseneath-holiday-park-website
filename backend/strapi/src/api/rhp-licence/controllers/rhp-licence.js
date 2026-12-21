@@ -37,6 +37,11 @@ async function identify(ctx) {
   return { pages, tenantType, documentId:id, member }
 }
 
+// Older submissions and drafts may still contain ID references.
+function registrationAnswers({identity,partnerId,...answers} = {}) {
+  return answers
+}
+
 function validContact(answers) {
   return Boolean(answers.name?.trim() && answers.phone?.trim() &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(answers.email || ''))
@@ -90,7 +95,7 @@ async function processRequest(ctx, action) {
       name:[member.FirstName,member.LastName].filter(Boolean).join(' '),
       phone:String(member.ContactString || member.Contact || ''),
       email:member.Email,
-      ...record?.answers
+      ...registrationAnswers(record?.answers)
     }
     if (annual && record) {
       const row=await table().findOne({where:{documentId},select:['LicenceImages2027']})
@@ -99,7 +104,7 @@ async function processRequest(ctx, action) {
       }
     }
     const complete=Boolean(record?.contactReviewedAt || draft?.contactReviewedAt)
-    ctx.body={complete,pages,answers,revision,draft:draft || null}
+    ctx.body={complete,pages,answers,revision,draft:draft ? {...draft,answers:registrationAnswers(draft.answers)} : null}
     return
   }
   const {answers,page,revision,confirmContact}=ctx.request.body

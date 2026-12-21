@@ -1,3 +1,4 @@
+import '../Css/RoomSelectModal.css';
 import React, { useEffect, useState } from "react";
 import { Modal, Button, Row, Col } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
@@ -77,14 +78,14 @@ const RoomSelectModal = ({ show, onHide, room, DBLink_LH }) => {
   };
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" scrollable backdrop="static">
+    <Modal show={show} onHide={onHide} centered size={sitePlanUrl ? "xl" : "lg"} dialogClassName={sitePlanUrl ? "camp-plan-dialog" : undefined} scrollable backdrop="static">
       <Modal.Header closeButton>
         <Modal.Title>{t("room_select_title")}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <p className="text-muted mb-3">{t("room_select_subtitle")}</p>
         <Row className="g-3 align-items-stretch">
-          <Col xs={12} md={4}>
+          <Col xs={12} md={sitePlanUrl ? 3 : 4}>
             <div className="d-grid gap-2">
               {roomOptions.map((option) => (
                 <Button
@@ -104,7 +105,7 @@ const RoomSelectModal = ({ show, onHide, room, DBLink_LH }) => {
           </Col>
           <Col
             xs={12}
-            md={8}
+            md={sitePlanUrl ? 9 : 8}
             className={sitePlanUrl ? "order-first order-md-last sticky-top align-self-start bg-white" : undefined}
           >
             {sitePlanUrl ? (
