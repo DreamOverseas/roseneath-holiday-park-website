@@ -40,8 +40,8 @@ const LoginModal = ({ show, handleClose }) => {
   const [regError, setRegError] = useState('');
 
   /* Login form state variables */
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
   // Holds error messages for login actions.
   const [loginError, setLoginError] = useState('');
 
@@ -57,6 +57,8 @@ const LoginModal = ({ show, handleClose }) => {
   }, [show, searchParams]);
 
   const handleCloseModal = () => {
+    setShowPassword(false);
+    setLoginError('');
     // Clear the tab parameter from URL when closing
     const newSearchParams = new URLSearchParams(searchParams);
     newSearchParams.delete('tab');
@@ -77,7 +79,7 @@ const LoginModal = ({ show, handleClose }) => {
  */
   const clearModalData = () => {
     setRegEmail('');
-    setLoginPassword('');
+    setShowPassword(false);
     setRegPassword('');
     setRegConfirmPassword('');
     setRegVerificationCode('');
@@ -230,26 +232,22 @@ const LoginModal = ({ show, handleClose }) => {
     }
   };
 
-  /**
-   * Handle login form submission.
-   * Sends entered email and password to the CMS_endpoint.
-   * If a 400 response is returned, informs the user via an alert.
-   * On success (200), retrieves the user data from Strapi using the email,
-   * sets cookies accordingly, and navigates the user to the membership page.
-   * Displays an inline error if credentials are incorrect.
-   */
-  const handleLogin = async () => {
-    // Reset any existing login error message.
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    if (loggingIn) return;
+    // Password managers may fill the DOM without dispatching React change events.
+    const form = new FormData(event.currentTarget);
+    const loginEmail = form.get('email').trim();
+    const loginPassword = form.get('password');
     setLoginError('');
-
-    // Validate that both login fields are non-empty.
+    setShowPassword(false);
     if (!loginEmail || !loginPassword) {
       setLoginError('Please fill out both email and password.');
       return;
     }
 
+    setLoggingIn(true);
     try {
-      // Send a POST request with the login credentials.
       const res = await fetch(`${CMS_endpoint}/api/rhp-licence/session`, {
         method: 'POST',
         headers: {
@@ -262,18 +260,12 @@ const LoginModal = ({ show, handleClose }) => {
         })
       });
 
-      // If the response status is 400, alert the user.
-      if (res.status === 400) {
-        window.alert('Something is wrong, please contact us.');
-        return;
-      }
-      // On success, fetch the full user details using the provided email.
       if (res.ok) {
-        const {token} = await res.json();
+        const {token, email = loginEmail} = await res.json();
         if (!token) throw Error('Missing session');
         Cookies.set('licenceSession', token, {sameSite:'strict', secure:window.location.protocol === 'https:'});
         const userRes = await fetch(
-          `${CMS_endpoint}/api/rhp-memberships?filters[Email][$eq]=${encodeURIComponent(loginEmail)}`,
+          `${CMS_endpoint}/api/rhp-memberships?filters[Email][$eq]=${encodeURIComponent(email)}`,
           {
             method: 'GET',
             headers: {
@@ -307,7 +299,6 @@ const LoginModal = ({ show, handleClose }) => {
           }
           Cookies.set('user', JSON.stringify(userCookie));
           Cookies.set('AuthToken', 'roseneath-holiday-park-website', { expires: 7 });
-          console.log(`Logged ${userAttributes.TenantType} user ${userAttributes.FirstName} in.`);
           handleClose();
           clearModalData();
           navigate('/membership');
@@ -315,11 +306,19 @@ const LoginModal = ({ show, handleClose }) => {
           setLoginError('Failed to retrieve user data.');
         }
       } else {
-        setLoginError('Either email or password is wrong.');
+        const messages = {
+          400: 'Please check the email and password format.',
+          401: 'Email or password not recognised. Check autofill or use Show to verify your password.',
+          403: 'Login request blocked. Please contact us if this continues.',
+          429: 'Too many login attempts. Please wait before trying again.'
+        };
+        setLoginError(messages[res.status] || 'Login service unavailable. Please try again later.');
       }
     } catch (error) {
       console.error(error);
-      setLoginError('Error during login.');
+      setLoginError('Could not complete login. Check your connection and try again.');
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -430,30 +429,35 @@ const LoginModal = ({ show, handleClose }) => {
           </Tab>
 
           <Tab eventKey="login" title={t("login_button")}>
-            <Form className="mt-3" onSubmit={event => { event.preventDefault(); handleLogin(); }}>
+            <Form className="mt-3" onSubmit={handleLogin}>
               <Form.Group controlId="loginEmail" className="mb-3">
                 <Form.Label>{t("email")}</Form.Label>
                 <Form.Control
                   type="email"
-                  autoComplete="username" value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
+                  name="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required
                 />
               </Form.Group>
 
               <Form.Group controlId="loginPassword" className="mb-3">
                 <Form.Label>{t("login_pwd")}</Form.Label>
-                <Form.Control
-                  type="password"
-                  autoComplete="current-password" value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                />
+                <InputGroup>
+                  <Form.Control
+                    type={showPassword ? 'text' : 'password'}
+                    name="password" autoComplete="current-password" required
+                    autoCapitalize="none" spellCheck={false}
+                  />
+                  <Button type="button" variant="outline-secondary" aria-controls="loginPassword"
+                    onClick={() => setShowPassword(value => !value)}>
+                    {showPassword ? 'Hide' : 'Show'}
+                  </Button>
+                </InputGroup>
               </Form.Group>
 
-              {loginError && <p className="text-danger">{loginError}</p>}
+              {loginError && <p role="alert" className="text-danger">{loginError}</p>}
 
               <div className="text-end d-grid gap-2">
-                <Button variant="primary" type="submit">
-                  {t("login_button")}
+                <Button variant="primary" type="submit" disabled={loggingIn}>
+                  {loggingIn ? "Signing in…" : t("login_button")}
                 </Button>
               </div>
             </Form>

@@ -31,6 +31,10 @@ test('match the 12 Word tables and five signature sections', async () => {
       assert.match(html,/signature/i)
       assert.doesNotMatch(html,/ required=""/)
       if(i<3) assert.match(html,/sheet-optional">Optional/)
+      if(i===1){
+        assert.equal(html.split('mailto:accounts@roseneathholidaypark.au').length-1,2)
+        assert.doesNotMatch(html,/<input[^>]*aria-label="[^"]*ID (type|attachment)/i)
+      }
       if(i===0){
         for(const pkg of ['', 'A','B','C','D','E']){
           const view=renderToStaticMarkup(React.createElement(Schedule,{i,a:{package:pkg},update(){}}))

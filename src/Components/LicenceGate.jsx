@@ -37,6 +37,9 @@ export function Schedule({i,a,update}) {
   }
   const today=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne'}).format(new Date())
   const text=(start,end)=>d.slice(start,end).map((line,n)=><p key={n}>{line}</p>)
+  const idNotice=<span>No entry needed here. Email the ID type and secure attachment reference to{' '}
+    <a className="text-break" href="mailto:accounts@roseneathholidaypark.au">accounts@roseneathholidaypark.au</a>.
+  </span>
   const optional=<small className="sheet-optional">Optional</small>
   const heading=(n,allOptional=false)=><h3>{d[n]} {allOptional && optional}</h3>
   const office=<span className="office">Management use only</span>
@@ -104,8 +107,9 @@ export function Schedule({i,a,update}) {
     {i===1 && <>
       {details(3,[
         <output>{a.site} / {selected?.[0]}</output>,
-        ...['name','phone','email'].map(key=><output key={key}>{a[key]}</output>),'address','emergency','identity',
-        ...['partner','contact','residence','partnerId'].map((k,n)=>input(k,d[19+n*2],false)),
+        ...['name','phone','email'].map(key=><output key={key}>{a[key]}</output>),'address','emergency',idNotice,
+        ...['partner','contact','residence'].map((k,n)=>input(k,d[19+n*2],false)),
+        idNotice,
         <select className="form-control" aria-label={d[27]} value={a.role||''} onChange={e=>update('role',e.target.value)}>
           <option value="">Choose…</option><option value="None">N/A</option><option>Occupant</option><option>Co-licensee</option>
         </select>
@@ -206,11 +210,17 @@ function Registration({email,children}) {
   },[email,retry])
   useEffect(()=>{if(status?.pages) top.current?.scrollIntoView({block:'start'})},[step,status?.pages,editing])
   if(status && !editing) return <>
-    {status.pages && <div className="text-center mt-4">
-      <button className="btn btn-success" onClick={()=>setEditing(true)}>
-        {status.draft?'Resume registration':'Edit registration'} · 2027
+    {status.pages && <section className="registration-card">
+      <div>
+        <h2>2027 registration</h2>
+        <p className="mb-0">{status.draft
+          ? 'Draft saved · '+new Date(status.draft.savedAt).toLocaleString('en-AU')
+          : 'Registration submitted. You can review or update your details.'}</p>
+      </div>
+      <button type="button" className="btn btn-success btn-lg px-4 py-3 fw-bold" onClick={()=>setEditing(true)}>
+        {status.draft?'Resume registration':'Edit registration'} →
       </button>
-    </div>}
+    </section>}
     {children}
   </>
   if(!status?.pages) return <div className="licence">{error || 'Checking registration…'} {error && <button onClick={()=>reload(retry+1)}>Retry</button>}</div>

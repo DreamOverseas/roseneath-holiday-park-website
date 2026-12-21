@@ -112,3 +112,23 @@
 .licence .draft-save:hover {color:white}
 .licence :is(input,select,textarea) {scroll-margin-bottom:110px}
 @media(max-width:575px){.licence .draft-bar {padding:8px;font-size:.82rem}}
+
+.registration-card {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:1rem;
+  width:min(94%, 850px);
+  margin:2rem auto;
+  padding:clamp(1rem, 3vw, 2rem);
+  border:1px solid #acd3bc;
+  border-left:6px solid #198754;
+  border-radius:14px;
+  background:#eff9f3;
+  color:#174732;
+}
+.registration-card h2 {font-size:1.45rem;font-weight:700}
+@media (max-width: 640px) {
+  .registration-card button {width:100%}
+}

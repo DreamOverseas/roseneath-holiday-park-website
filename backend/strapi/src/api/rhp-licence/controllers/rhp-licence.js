@@ -37,6 +37,11 @@ async function identify(ctx) {
   return { pages, tenantType, documentId:id, member }
 }
 
+// Older submissions and drafts may still contain ID references.
+function registrationAnswers({identity,partnerId,...answers} = {}) {
+  return answers
+}
+
 function validContact(answers) {
   return Boolean(answers.name?.trim() && answers.phone?.trim() &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(answers.email || ''))
@@ -90,7 +95,7 @@ async function processRequest(ctx, action) {
       name:[member.FirstName,member.LastName].filter(Boolean).join(' '),
       phone:String(member.ContactString || member.Contact || ''),
       email:member.Email,
-      ...record?.answers
+      ...registrationAnswers(record?.answers)
     }
     if (annual && record) {
       const row=await table().findOne({where:{documentId},select:['LicenceImages2027']})
@@ -99,7 +104,7 @@ async function processRequest(ctx, action) {
       }
     }
     const complete=Boolean(record?.contactReviewedAt || draft?.contactReviewedAt)
-    ctx.body={complete,pages,answers,revision,draft:draft || null}
+    ctx.body={complete,pages,answers,revision,draft:draft ? {...draft,answers:registrationAnswers(draft.answers)} : null}
     return
   }
   const {answers,page,revision,confirmContact}=ctx.request.body
@@ -150,19 +155,33 @@ async function processRequest(ctx, action) {
 module.exports = {
   async session(ctx) {
     ctx.set('Cache-Control','no-store')
-    const { email, password } = ctx.request.body
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) return ctx.badRequest()
+    const { email:input, password } = ctx.request.body
+    if (typeof input !== 'string' || typeof password !== 'string' || !input.trim() || !password) return ctx.badRequest()
+    const entered = input.trim()
+    // Use the stored spelling for both password verification and profile retrieval.
+    const matches = await members().findMany({
+      filters:{ Email:{ $eqi:entered } }, fields:['Email'], status:'published', limit:2
+    })
+    const member = matches.length === 1 ? matches[0] : matches.length > 1
+      ? await members().findFirst({ filters:{ Email:entered }, fields:['Email'], status:'published' })
+      : null
+    if (!member || member.Email.toLowerCase() !== entered.toLowerCase() ||
+      (matches.length > 1 && member.Email !== entered)) return ctx.unauthorized()
+    const email = member.Email
     // Delegate password handling to the existing membership controller on this server.
     const check = await fetch('http://127.0.0.1:1337/api/rhp-memberships/verify-password', {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
       headers:{ 'Content-Type':'application/json', Authorization:ctx.get('authorization') },
       body:JSON.stringify({ email,password })
     })
+    if (check.status === 429 || check.status >= 500) {
+      ctx.status = check.status === 429 ? 429 : 503
+      ctx.body = { error:'Login temporarily unavailable' }
+      return
+    }
     if (!check.ok) return ctx.unauthorized()
-    const member = await members().findFirst({ filters:{ Email:email }, fields:props, status:'published' })
-    if (!member) return ctx.unauthorized()
     const data = member.documentId + '.' + (Date.now()+86400000)
-    ctx.body = { token:data + '.' + sign(data) }
+    ctx.body = { token:data + '.' + sign(data), email }
   },
   status: ctx => processRequest(ctx,'status'),
   draft: ctx => processRequest(ctx,'draft'),

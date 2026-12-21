@@ -10,7 +10,7 @@ test('2027 registration, account isolation and repeat login', async t => {
   const member = {documentId:'test',Email:'test@example.org',TenantType:'Annual',FirstName:'A',LastName:'Test',ContactString:'0400000000'}
   global.strapi = {
     config:{ get:()=>['test-only'] },
-    documents:()=>({findFirst:()=>member,findOne:()=>member}),
+    documents:()=>({findMany:()=>[member],findOne:()=>member}),
     db:{transaction:fn=>fn(),query:()=>({
       findOne:({where})=>rows.get(where.documentId),
       findMany:({where})=>[rows.get(where.documentId) || {}],
@@ -23,7 +23,13 @@ test('2027 registration, account isolation and repeat login', async t => {
     })}
   }
   t.after(()=>delete global.strapi)
-  t.mock.method(global,'fetch',async (_,opts)=>({ok:JSON.parse(opts.body).password==='test'}))
+  t.mock.method(global,'fetch',async (_,opts)=>{
+    const {email,password}=JSON.parse(opts.body)
+    assert.equal(email,member.Email)
+    if(password==='limited') return {ok:false,status:429}
+    if(password==='unavailable') return {ok:false,status:500}
+    return {ok:password==='test',status:password==='test'?200:401}
+  })
   let token
   async function call(action,body={}) {
     const ctx={request:{body:{email:member.Email,...body}},set(){},get:()=> 'Bearer '+token,
@@ -32,6 +38,14 @@ test('2027 registration, account isolation and repeat login', async t => {
     return ctx.body
   }
   assert.equal(await call('session',{password:'wrong'}),401)
+  assert.equal(await call('session',{password:'test '}),401)
+  assert.equal((await call('session',{email:' Test@Example.org ',password:'test'})).email,member.Email)
+  for(const [password,status] of [['limited',429],['unavailable',503]]){
+    const ctx={request:{body:{email:member.Email,password}},set(){},get:()=>''}
+    await controller.session(ctx)
+    assert.equal(ctx.status,status)
+    assert.equal(ctx.body.token,undefined)
+  }
   token=(await call('session',{password:'test'})).token
   assert.equal(await call('status',{email:'other@example.org'}),401)
   assert.deepEqual((await call('status')).pages,[0,1,2,3,4])
@@ -61,6 +75,9 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(await call('draft',{page:1,answers:{unexpected:'value'}}),400)
   assert.equal(await call('draft',{page:2,answers:{photo0:'invalid'}}),400)
   const partial={site:'TEST',photo0:jpeg,accept0:false}
+  for(const key of ['identity','partnerId']){
+    assert.equal(await call('draft',{page:1,answers:{[key]:'private'}}),400)
+  }
   const first=await call('draft',{page:2,answers:partial})
   assert.ok(first.revision)
   token=(await call('session',{password:'test'})).token
