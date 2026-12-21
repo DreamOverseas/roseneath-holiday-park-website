@@ -1,0 +1,5 @@
+@media (min-width: 768px) {
+  .modal-dialog.camp-plan-dialog {
+    max-width: min(96vw, 1440px);
+  }
+}

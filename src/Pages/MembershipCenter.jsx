@@ -4,7 +4,6 @@ import Cookies from 'js-cookie';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from "react-i18next";
 import '../Css/MemberCenter.css';
-import MemberPointMarket from '../Components/MemberPointMarket';
 import DetailUpdateBtn from '../Components/DetailUpdateBtn';
 import MembershipSale from '../Components/MemberSale';
 import MemberPointTopupBtn from '../Components/MemberPointTopupBtn';
@@ -221,13 +220,7 @@ const MemberCenter = () => {
             }
 
             <br />
-            {user.is_member ?
-                <MemberPointMarket />
-                :
-                <MembershipSale />
-            }
-
-            <br />
+            {!user.is_member && <MembershipSale />}
             <News userType="forAnnual"/>
 
         </Container></LicenceGate>

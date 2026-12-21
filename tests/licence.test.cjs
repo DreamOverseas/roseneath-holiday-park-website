@@ -61,6 +61,9 @@ test('2027 registration, account isolation and repeat login', async t => {
   assert.equal(await call('draft',{page:1,answers:{unexpected:'value'}}),400)
   assert.equal(await call('draft',{page:2,answers:{photo0:'invalid'}}),400)
   const partial={site:'TEST',photo0:jpeg,accept0:false}
+  for(const key of ['identity','partnerId']){
+    assert.equal(await call('draft',{page:1,answers:{[key]:'private'}}),400)
+  }
   const first=await call('draft',{page:2,answers:partial})
   assert.ok(first.revision)
   token=(await call('session',{password:'test'})).token
