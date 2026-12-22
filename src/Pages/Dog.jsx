@@ -82,7 +82,6 @@ export default function Dog() {
   useEffect(() => {
     if (isAuthenticated) {
       fetchMemberships();
-      fetchGuestCSV();
     }
   }, [isAuthenticated]);
 
@@ -124,15 +123,15 @@ export default function Dog() {
     });
   };
 
-  const fetchGuestCSV = async () => {
+  const [reservationText, setReservationText] = useState('');
+  const loadLocalCSV = async (file, isGuest) => {
+    if (!file) return;
     try {
-      const response = await fetch('/guest.csv');
-      if (!response.ok) throw new Error('Could not load guest.csv');
-      const text = await response.text();
-      const guests = parseCSV(text);
-      setGuestMembers(guests);
-    } catch (err) {
-      console.warn('Guest CSV load failed:', err.message);
+      const text = await file.text();
+      if (isGuest) setGuestMembers(parseCSV(text));
+      else setReservationText(text);
+    } catch {
+      window.alert('Could not read the selected CSV.');
     }
   };
 
@@ -715,8 +714,16 @@ export default function Dog() {
       />
 
       <BookingList />
-      <ReservationTable />
-      <AnalysisGraph />
+      <fieldset className="my-6 space-y-3 rounded border p-4">
+        <legend>Local CSV reports</legend>
+        <p>Files are read in this browser. Refresh to clear the reports.</p>
+        <label className="block">Guests <input type="file" accept=".csv" onChange={e => loadLocalCSV(e.target.files[0], true)} /></label>
+        <label className="block">Reservations <input type="file" accept=".csv" onChange={e => loadLocalCSV(e.target.files[0], false)} /></label>
+      </fieldset>
+      {reservationText && <>
+        <ReservationTable text={reservationText} />
+        <AnalysisGraph text={reservationText} />
+      </>}
       <BusinessFunnel />
     </div>
   );

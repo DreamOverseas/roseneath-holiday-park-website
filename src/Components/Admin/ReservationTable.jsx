@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-const ReservationsTable = () => {
+const ReservationsTable = ({ text }) => {
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -15,12 +15,9 @@ const ReservationsTable = () => {
   const [scrollTop, setScrollTop] = useState(0);
 
   useEffect(() => {
-    const loadCSV = async () => {
+    const loadCSV = () => {
       try {
-        const response = await fetch('/reservations.csv');
-        if (!response.ok) throw new Error('Failed to load CSV file');
-        
-        const text = await response.text();
+        setError(null);
         const rows = text.split('\n').filter(row => row.trim());
         
         // Skip header row
@@ -64,7 +61,7 @@ const ReservationsTable = () => {
     };
 
     loadCSV();
-  }, []);
+  }, [text]);
 
   // Parse CSV row handling quoted fields
   const parseCSVRow = (row) => {

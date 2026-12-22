@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const AnalysisGraph = () => {
+const AnalysisGraph = ({ text }) => {
   const [data, setData] = useState({
     totalReservations: 0,
     roomTypes: {},
@@ -8,18 +8,8 @@ const AnalysisGraph = () => {
   });
 
   useEffect(() => {
-    fetchAndParseCSV();
-  }, []);
-
-  const fetchAndParseCSV = async () => {
-    try {
-      const response = await fetch('/reservations.csv');
-      const text = await response.text();
-      parseCSV(text);
-    } catch (error) {
-      console.error('Error loading CSV:', error);
-    }
-  };
+    parseCSV(text);
+  }, [text]);
 
   const parseCSV = (text) => {
     const lines = text.split('\n');
