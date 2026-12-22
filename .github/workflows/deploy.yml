@@ -38,10 +38,5 @@ jobs:
             set -euo pipefail
             cd /home/ecs-user/roseneath-holiday-park-website
             git fetch origin main
-            if [ "$(git rev-parse HEAD)" = fd91457e641c672024c67751297edfb343c4ebb1 ]; then
-              test "$(git branch --show-current)" = main
-              git diff --quiet HEAD b4a14aa985a366e2d76254199c9f05bcebcd6606 --
-              git update-ref HEAD b4a14aa985a366e2d76254199c9f05bcebcd6606 fd91457e641c672024c67751297edfb343c4ebb1
-            fi
             git merge --ff-only origin/main
             bash ./deploy.sh
