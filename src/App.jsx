@@ -39,11 +39,8 @@ function App() {
     return <main style={{ maxWidth: 1560, margin: '0 auto', padding: '20px', background: '#f4f6fa', minHeight: '100vh' }}><FinanceDepartment standalone /></main>;
   }
 
-  const vite_openai_api_url = import.meta.env.VITE_OPENAI_API_URL;
-  const vite_openai_asst_id = import.meta.env.VITE_OPENAI_ASST_ID;
-  const vite_openai_api_key = import.meta.env.VITE_OPENAI_API_KEY;
   const vite_google_api = import.meta.env.VITE_GOOGLE_API;
-  const CHAT_API = import.meta.env.VITE_CHAT_URL;
+  const CHAT_API = import.meta.env.VITE_CHAT_URL?.trim();
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -126,21 +123,13 @@ function App() {
         </Routes>
         <Footer />
       </div>
-      {CHAT_API ?
-            <CuteChatbot
-              nickname='Roseneath Holiday Park'
-              backend_url={CHAT_API}
-              google_api_key={`${vite_google_api}`}
-            />
-            :
-            <CuteChatbot
-              nickname='Roseneath Holiday Park'
-              openai_api_url={`${vite_openai_api_url}`}
-              openai_asst_id={`${vite_openai_asst_id}`}
-              openai_api_key={`${vite_openai_api_key}`}
-              google_api_key={`${vite_google_api}`}
-            />
-          }
+      {CHAT_API && (
+        <CuteChatbot
+          nickname="Roseneath Holiday Park"
+          backend_url={CHAT_API}
+          google_api_key={vite_google_api}
+        />
+      )}
     </I18nextProvider>
   );
 }

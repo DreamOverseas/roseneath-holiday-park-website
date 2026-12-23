@@ -169,6 +169,15 @@ const Home = () => {
 
         <RoomSection rooms={rooms} CMS_endpoint={CMS_endpoint} DBLink_LH={DBLink_LH} />
 
+        <Image
+          className="pay-and-stay-poster"
+          src="/home/pay-and-stay.jpg"
+          alt="Pay & Stay: scan the QR code to book and pay for cabins, powered or unpowered sites before arrival. For assistance call 03 4101 5333 or SMS 0413 168 533."
+          width={1279}
+          height={1810}
+          loading="lazy"
+        />
+
         <Link to="/explorer_pass" className="membership-ad-section">
           <Image src="/home/membership_ad.png" alt="Roseneath Holiday Park"/>
         </Link>

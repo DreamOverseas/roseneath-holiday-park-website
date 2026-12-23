@@ -116,6 +116,10 @@
     position: relative;
 }
 
+.pay-and-stay-poster {
+    margin: 0 auto 2rem;
+}
+
 .membership-ad-section {
     width: 100%;
     display: flex;
@@ -131,6 +135,7 @@
     opacity: 0.92;
 }
 
+.pay-and-stay-poster,
 .membership-ad-section img {
     width: 50%;
     height: auto;
@@ -737,6 +742,7 @@
         margin-bottom: 3rem;
     }
 
+    .pay-and-stay-poster,
     .membership-ad-section img {
         width: 100%;
     }
