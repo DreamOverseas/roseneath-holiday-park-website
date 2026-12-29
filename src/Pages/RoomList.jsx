@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from 'react-i18next';
 import { Button } from 'react-bootstrap';
 import Seo from "../Components/Seo";
+import ParkMap from "../Components/ParkMap";
 import RoomSelectModal from "../Components/RoomSelectModal";
 import "../Css/RoomList.css";
 
@@ -122,6 +123,8 @@ const RoomList = () => {
           <p className="text-muted">{t("room_no_results")}</p>
         )}
       </div>
+
+      <ParkMap bookingUrl={DBLink_LH} />
 
       <RoomSelectModal
         show={showModal}

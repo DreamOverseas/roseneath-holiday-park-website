@@ -9,6 +9,7 @@ import "slick-carousel/slick/slick-theme.css";
 import PriceList from "../Components/PriceListSection";
 import Seo from "../Components/Seo";
 import RoomSection from "../Components/RoomSection";
+import ParkMap from "../Components/ParkMap";
 import { Link } from 'react-router-dom';
 
 const Home = () => {
@@ -168,6 +169,7 @@ const Home = () => {
         </section>
 
         <RoomSection rooms={rooms} CMS_endpoint={CMS_endpoint} DBLink_LH={DBLink_LH} />
+        <ParkMap bookingUrl={DBLink_LH} />
 
         <Image
           className="pay-and-stay-poster"
