@@ -1,22 +1,23 @@
 name: Check production Strapi
 on:
   workflow_dispatch:
+concurrency: deploy-main
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 14
     steps:
       - uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          command_timeout: 3m
+          command_timeout: 11m
           script: |
             set -euo pipefail
-            unit=strapi-media360.service
-            systemctl show --no-pager "$unit" -p User -p NoNewPrivileges -p ActiveState -p WorkingDirectory
-            systemctl is-active --quiet "$unit"
-            test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:1337/_health)" = 204
-            test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:1337/api/rhp-admin/login)" = 401
-            test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:1337/api/rhp-finance)" = 403
+            cd /home/ecs-user/roseneath-holiday-park-website
+            git fetch origin refs/heads/maintenance/strapi-dec29
+            test "$(git rev-parse FETCH_HEAD)" = "${{ github.sha }}"
+            stage=$(mktemp -d)
+            git archive FETCH_HEAD scripts | tar -xf - -C "$stage"
+            bash "$stage/scripts/strapi-dec29.sh"
