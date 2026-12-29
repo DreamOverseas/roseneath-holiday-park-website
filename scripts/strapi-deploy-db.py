@@ -18,7 +18,7 @@ def check_integrity(db):
 
 
 def tables(db, schema):
-    return {row[0] for row in db.execute(f"SELECT name FROM {schema}.sqlite_schema WHERE type = 'table'")}
+    return {row[0] for row in db.execute(f"SELECT name FROM {schema}.sqlite_master WHERE type = 'table'")}
 
 
 def check_rows(db, exact):

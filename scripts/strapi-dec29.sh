@@ -11,7 +11,7 @@ cd "$app"
 exec 9>.tmp/rhp-finance-deploy.lock
 flock -w 45 9
 systemctl is-active --quiet "$unit"
-db() { python3 "$scripts/strapi-deploy-db.py" "$@" ; }
+db() { if [[ "$1" == backup ]]; then /usr/local/bin/sqlite3 -readonly "$2" ".backup $3" && test "$(/usr/local/bin/sqlite3 -readonly "$3" "PRAGMA integrity_check")" = ok; else python3 "$scripts/strapi-deploy-db.py" "$@"; fi; }
 check() {
   node "$scripts/check-strapi-production.cjs" &&
   curl -fsS -o /dev/null http://127.0.0.1:1337/admin/init &&
