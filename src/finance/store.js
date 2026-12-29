@@ -1,5 +1,5 @@
-import { validateNote, validateSettings } from '../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
-import { standardCharges, validateEvent } from '../../backend/strapi/src/api/rhp-finance/services/domain.mjs';
+import { validateNote, validateSettings } from '../generated/member-settings.mjs';
+import { standardCharges, validateEvent } from '../generated/domain.mjs';
 
 export const LOCAL_REVIEW = import.meta.env.DEV && import.meta.env.VITE_FINANCE_LIVE !== 'true';
 const storageKey = 'rhp-finance-local-review-v1';

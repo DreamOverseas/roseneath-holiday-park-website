@@ -1,5 +1,5 @@
-import { money, PERIODS } from '../../backend/strapi/src/api/rhp-finance/services/domain.mjs';
-import { debtCents } from '../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
+import { money, PERIODS } from '../generated/domain.mjs';
+import { debtCents } from '../generated/member-settings.mjs';
 
 // Receipt amounts describe money received; they are not the change in receivables.
 // Charges are positive assessed fees; credits reverse fees; refunds reverse receipts.

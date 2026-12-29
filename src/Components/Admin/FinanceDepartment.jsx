@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { PERIODS, METHODS, ACCOUNT_STATUSES, REVIEW_STATUSES, ACCOUNT_TAGS, centsFromInput, displayDate, money, summarize, todaySydney } from '../../../backend/strapi/src/api/rhp-finance/services/domain.mjs';
+import { PERIODS, METHODS, ACCOUNT_STATUSES, REVIEW_STATUSES, ACCOUNT_TAGS, centsFromInput, displayDate, money, summarize, todaySydney } from '../../generated/domain.mjs';
 import { transactionAmount, balancePosition, displayBalance, periodDebt, totalOutstandingDebt } from '../../finance/presentation.mjs';
-import { DEBT_FIELDS, MAX_NOTE_LENGTH, memberTenantId, defaultSettings } from '../../../backend/strapi/src/api/rhp-finance/services/member-settings.mjs';
+import { DEBT_FIELDS, MAX_NOTE_LENGTH, memberTenantId, defaultSettings } from '../../generated/member-settings.mjs';
 import { saveMemberNote, saveMemberSettings, LOCAL_REVIEW, appendEvent, loadFinance, openAccount, reviewMembers, setFinanceToken } from '../../finance/store';
 import '../../Css/FinanceDepartment.css';
 import BankImportReview from './BankImportReview';

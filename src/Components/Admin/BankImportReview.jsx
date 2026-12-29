@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ACCOUNT_TAGS, PERIODS, bankAccountPeriod, displayDate, money } from '../../../backend/strapi/src/api/rhp-finance/services/domain.mjs';
+import { ACCOUNT_TAGS, PERIODS, bankAccountPeriod, displayDate, money } from '../../generated/domain.mjs';
 
 const periodLabel = period => `${period} ${PERIODS[period].title}`;
 

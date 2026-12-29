@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { transactionAmount, balancePosition, displayBalance, periodDebt, totalOutstandingDebt } from '../src/finance/presentation.mjs';
-import { ACCOUNT_STATUSES, REVIEW_STATUSES, summarize } from '../backend/strapi/src/api/rhp-finance/services/domain.mjs';
+import { ACCOUNT_STATUSES, REVIEW_STATUSES, summarize } from '../src/generated/domain.mjs';
 
 test('account status selectors share the requested status order', () => {
   assert.deepEqual(ACCOUNT_STATUSES, ['Current', 'Overdue', 'Review', 'Arrangement', 'Disputed']);
