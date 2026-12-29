@@ -6,8 +6,4 @@ Existing Annual and Permanent memberships receive missing values only: A = 0, B 
 
 The summary and total use the selected membership's amounts; all recorded payments are subtracted once from A+B+C as before. Changing these settings does not create or alter ledger transactions. Historical reconciliation and transaction balances retain their existing meaning.
 
-The main deployment builds the website, then checks the backend before publishing the build. All finance deployment entry points use `strapi-media360.service`. The deployment verifies that `strapi-svc` can read the three Roseneath modules and membership schema without being able to write their source. An unchanged backend gets a health check without a restart.
-
-On backend changes, the deployer stops Strapi and saves its source and a verified SQLite backup under `~/rhp-finance-backups`. It runs the membership migration (and an optional bank import) on a database copy in a private network namespace, checks the login and protected finance routes, and verifies that existing ledger rows, bank records, and saved membership finance settings survived before starting the production service. A failed pre-start deployment restores the previous source and database. After the service has been started, recovery retains the live database and its backup so it cannot overwrite any new writes.
-
-The optional bank import takes `import.json` from a private staging directory. Website source and releases use the main deployment workflow. Verification runs `npm test`, `npm run build`, Bash syntax checks and `python3 tests/strapi-deploy-db.test.py`.
+The website publishes static files only. All server changes, schema checks and offline imports belong to DreamOverseas/strapi-media360.

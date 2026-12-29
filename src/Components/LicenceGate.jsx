@@ -1,8 +1,8 @@
 import LicenceImage from './LicenceImage'
-import options from '../../backend/strapi/src/api/rhp-licence/options.json'
+import options from '../generated/options.json'
 import Cookies from 'js-cookie'
 import React, {useState, useEffect, useRef} from 'react'
-import docs from '../../backend/strapi/src/api/rhp-licence/schedules.json'
+import docs from '../generated/schedules.json'
 
 import '../Css/Licence.css'
 

@@ -1,13 +1,17 @@
-name: Deploy service on main branch updates
+name: Test and publish website
 
 on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 concurrency:
-  group: deploy-main
+  group: website-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -19,14 +23,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Test deployment and application
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test and build frontend
         run: |
-          for script in deploy.sh scripts/*.sh; do bash -n "$script"; done
-          python3 tests/strapi-deploy-db.test.py
+          bash -n deploy.sh
+          test ! -e backend
           npm ci
           npm test
+          npm run build
+          test -s dist/index.html
 
-      - name: Run deploy shell commands on server via SSH
+      - name: Publish tested main
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}            # Server IP
@@ -38,5 +48,6 @@ jobs:
             set -euo pipefail
             cd /home/ecs-user/roseneath-holiday-park-website
             git fetch origin main
-            git merge --ff-only origin/main
-            bash ./deploy.sh
+            sha='${{ github.sha }}'
+            test "$(git rev-parse origin/main)" = "$sha"
+            REPO_DIR="$PWD" bash <(git show "$sha:deploy.sh") "$sha"
