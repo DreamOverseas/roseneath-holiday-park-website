@@ -1,626 +1,117 @@
 .about-page {
-main {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #2c3e50;
-  line-height: 1.7;
-  overflow-x: hidden;
+  --forest: #173f35;
+  --paper: #faf9f3;
+  --rule: #ced9cf;
+  background: var(--paper);
+  color: #394e47;
+  font: 1.04rem/1.75 system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
-
-.section-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #2c3e50;
-  text-align: center;
-  margin-bottom: 50px;
-  position: relative;
-  display: inline-block;
-  width: 100%;
+.about-page .container { max-width: 1160px; padding-inline: clamp(22px, 4vw, 48px); }
+.about-page section { padding-block: clamp(42px, 6vw, 84px); }
+.about-page :is(h1,h2,h5) {
+  font: 500 clamp(2rem, 3.4vw, 3.1rem)/1.12 Georgia, serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  color: var(--forest);
+  margin: 0 0 1.5rem;
 }
-
-.section-title::after {
-  content: '';
-  position: absolute;
-  bottom: -15px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 4px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  border-radius: 2px;
+.about-page h3 {
+  font: 600 1.22rem/1.35 system-ui, sans-serif;
+  color: var(--forest);
+  margin: 0 0 .7rem;
 }
-
-.vision-text {
-  font-size: 1.15rem;
-  font-style: italic;
-  color: #667eea;
-  padding: 20px;
-  background: rgba(102, 126, 234, 0.1);
-  border-left: 4px solid #667eea;
-  border-radius: 8px;
-  margin: 20px 0;
+.about-page p:last-child { margin-bottom: 0; }
+.about-page a { color: #216153; text-underline-offset: 3px; }
+.about-page .park-hero {
+  background: linear-gradient(90deg, #0b2824bf, #0b282412), url('/DSC0E2965.webp') center 52% / cover;
+  padding: clamp(80px, 9vw, 144px) 0;
+  color: white;
 }
-
-.qa-item {
-  margin: 30px 0;
-  padding: 25px;
-  background: rgba(255, 255, 255, 0.8);
-  border-radius: 12px;
-  border-left: 4px solid #667eea;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+.park-hero p {
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  font-size: .82rem;
+  font-weight: 650;
+  margin-bottom: .8rem;
 }
-
-.qa-question {
-  color: #667eea;
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 15px;
+.about-page .park-hero h1 {
+  color: white;
+  font-size: clamp(3.6rem, 7vw, 6.2rem);
+  margin: 0;
 }
-
-.subsections-grid {
+.park-story, .about-page .about-attraction-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 30px;
-  margin-top: 60px;
-}
-
-.subsection {
-  padding: 25px;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  border-top: 4px solid #667eea;
-  transition: all 0.3s ease;
-}
-
-.subsection:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 30px rgba(102, 126, 234, 0.15);
-}
-
-.subsection h3 {
-  color: #667eea;
-  font-size: 1.3rem;
-  font-weight: 600;
-  margin-bottom: 15px;
-}
-
-.subsection p {
-  color: #34495e;
-  font-size: 1rem;
-  line-height: 1.6;
-  margin: 0;
-}
-
-.about-section {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 80px 0;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-}
-
-.about-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.3);
-  z-index: 1;
-}
-
-.about-section h1 {
-  color: #ffffff;
-  font-size: 3.5rem;
-  font-weight: 700;
-  margin: 0;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  position: relative;
-  z-index: 2;
-  letter-spacing: 1px;
-}
-
-.info-section {
-  padding: 80px 0;
-  background: linear-gradient(to bottom, #f8f9fa, #ffffff);
-  position: relative;
-}
-
-.info-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #667eea, #764ba2, #f093fb, #f5576c);
-}
-
-.why-visit-section {
-  padding: 80px 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  position: relative;
-  color: white;
-}
-
-.why-visit-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.15);
-}
-
-.why-visit-content {
-  position: relative;
-  z-index: 2;
-}
-
-.why-visit-content p {
-  font-size: 1.15rem;
-  line-height: 1.8;
-  background: rgba(255, 255, 255, 0.12);
-  padding: 20px;
-  border-radius: 12px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  margin-bottom: 20px;
-  transition: all 0.3s ease;
-  color: white;
-}
-
-.why-visit-content p:hover {
-  background: rgba(255, 255, 255, 0.18);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
-.flexible-accommodation-section,
-.membership-section {
-  padding: 80px 0;
-  background: #f0f4ff;
-  position: relative;
-}
-
-.flexible-accommodation-section::before,
-.membership-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #667eea, #764ba2, #f093fb, #f5576c);
-}
-
-.membership-content,
-.activities-content {
-  position: relative;
-  z-index: 2;
-}
-
-.membership-content h3,
-.activities-content h3 {
-  color: #667eea;
-  font-size: 1.3rem;
-  font-weight: 600;
-  margin-top: 30px;
-  margin-bottom: 20px;
-}
-
-.membership-content p,
-.activities-content p {
-  color: #34495e;
-  font-size: 1.1rem;
-  line-height: 1.8;
-}
-
-.membership-content strong,
-.activities-content strong {
-  color: #667eea;
-  font-weight: 600;
-}
-
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.row {
-  display: flex;
+  grid-template-columns: 44% 1fr;
+  gap: clamp(32px, 5vw, 74px);
   align-items: center;
-  flex-wrap: wrap;
-  gap: 40px;
-  margin-bottom: 40px;
+  margin: 0;
 }
-
-.image-col,
-.text-col {
-  padding: 20px;
-  border-radius: 16px;
-  transition: all 0.3s ease;
-}
-
-.image-col {
-  flex: 1 1 45%;
-  position: relative;
-  overflow: hidden;
-}
-
-.image-col:hover {
-  transform: translateY(-5px);
-}
-
-.about-image {
+.park-story .image-col { align-self: stretch; position: relative; }
+.park-story img, .about-attraction-row img {
   width: 100%;
-  height: auto;
-  border-radius: 16px;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
+  height: 100%;
   object-fit: cover;
-}
-
-.about-image:hover {
-  transform: scale(1.02);
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
-}
-
-.text-col {
-  flex: 1 1 45%;
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-}
-
-.text-col p {
-  font-size: 1.1rem;
-  line-height: 1.8;
-  margin-bottom: 20px;
-  color: #34495e;
-  text-align: justify;
-  transition: color 0.3s ease;
-}
-
-.text-col p:hover {
-  color: #2c3e50;
-}
-
-.text-col p:first-child {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #2c3e50;
-  border-left: 4px solid #667eea;
-  padding-left: 20px;
-}
-
-.activities-section {
-  padding: 80px 0;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #4facfe 100%);
-  position: relative;
-  color: white;
-}
-
-.activities-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.activities-section .container {
-  position: relative;
-  z-index: 2;
-}
-
-.activities-section p {
-  margin-bottom: 25px;
-  line-height: 1.8;
-  font-size: 1.15rem;
-  background: rgba(255, 255, 255, 0.95);
-  padding: 20px;
-  border-radius: 12px;
-  border-left: 4px solid #f5576c;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
-  color: #2c3e50;
-}
-
-.activities-section p:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-}
-
-.activities-section p strong {
-  color: #f5576c;
-  font-weight: 600;
-}
-
-.activities-section .qa-item {
-  background: rgba(255, 255, 255, 0.95);
-  color: #2c3e50;
-  border-left-color: #f5576c;
-}
-
-.activities-section .qa-item h3 {
-  color: #f5576c;
-}
-
-.activities-section .qa-item p {
-  color: #2c3e50;
-}
-
-.activities-section .activities-content h3 {
-  color: #f5576c;
-  font-size: 1.3rem;
-  font-weight: 600;
-  margin-top: 30px;
-  margin-bottom: 20px;
-  background: rgba(255, 255, 255, 0.95);
-  padding: 20px;
-  border-radius: 12px;
-  border-left: 4px solid #f5576c;
-}
-
-.activities-section .vision-text {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-left: 4px solid #f5576c !important;
-  color: #f5576c !important;
-  padding: 20px;
-  font-style: italic;
-}
-
-.about-attraction {
-  margin-bottom: 80px;
-  padding: 80px 0;
-  background: linear-gradient(to bottom, #ffffff, #f8f9fa);
-}
-
-.about-attraction h1 {
-  margin-top: 0;
-  margin-bottom: 80px;
-  text-align: center;
-  font-size: 3rem;
-  font-weight: 700;
-  color: #2c3e50;
-  position: relative;
-  display: inline-block;
-  width: 100%;
-}
-
-.about-attraction h1::after {
-  content: '';
-  position: absolute;
-  bottom: -15px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80px;
-  height: 4px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  border-radius: 2px;
-}
-
-.about-attraction-row {
-  margin-top: 60px;
-  margin-bottom: 60px;
-  text-align: center;
-  padding: 40px 20px;
-  background: rgba(255, 255, 255, 0.8);
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.about-attraction-row:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-  background: rgba(255, 255, 255, 0.95);
-}
-
-.about-attraction-row img {
   border-radius: 16px;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
 }
-
-.about-attraction-row div {
-  padding: 20px;
-  font-size: 1.1rem;
-  line-height: 1.8;
-  color: #34495e;
+.park-story img { position: absolute; inset: 0; }
+.park-history { border-block: 1px solid var(--rule); margin-top: 2rem; }
+.park-history summary { color: var(--forest); font-weight: 600; padding: 1.2rem 0; }
+.park-history p { max-width: 76ch; margin: 0 auto 1.25rem; }
+.park-history[open] { padding-bottom: 2rem; }
+.about-page .subsections-grid {
+  margin-top: clamp(40px, 6vw, 80px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
 }
-
-/* Enhanced responsive design */
-@media (max-width: 992px) {
-  .about-section h1 {
-    font-size: 2.8rem;
-  }
-  
-  .about-attraction h1 {
-    font-size: 2.5rem;
-  }
-  
-  .row {
-    gap: 30px;
-  }
-
-  .section-title {
-    font-size: 2.2rem;
-  }
-
-  .subsections-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.about-page .subsection { border-top: 1px solid #96aa99; padding-top: 1.4rem; font-size: .98rem; }
+.about-page .why-visit-section { background: var(--forest); color: #f3f5ea; text-align: center; }
+.about-page .why-visit-section h2 { color: white; }
+.why-visit-section .why-visit-content { max-width: 740px; margin: auto; }
+.why-visit-section strong { color: #e1d3ab; font-weight: 500; }
+.about-page :is(.flexible-accommodation-section,.membership-section,.park-events) .container {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 1.5rem 7%;
 }
-
-@media (max-width: 768px) {
-  .about-section {
-    padding: 60px 0;
-  }
-  
-  .about-section h1 {
-    font-size: 2.5rem;
-  }
-
-  .info-section,
-  .activities-section,
-  .about-attraction,
-  .why-visit-section,
-  .flexible-accommodation-section,
-  .membership-section {
-    padding: 60px 0;
-  }
-
-  .row {
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .image-col,
-  .text-col {
-    flex: 1 1 100%;
-    padding: 15px;
-  }
-
-  .container {
-    padding: 0 15px;
-  }
-  
-  .about-attraction h1 {
-    font-size: 2.2rem;
-    margin-bottom: 60px;
-  }
-  
-  .about-attraction-row {
-    margin-top: 40px;
-    margin-bottom: 40px;
-    padding: 30px 15px;
-  }
-  
-  .text-col p:first-child {
-    font-size: 1.15rem;
-  }
-
-  .section-title {
-    font-size: 2rem;
-  }
-
-  .subsections-grid {
-    grid-template-columns: 1fr;
-  }
+.about-page :is(.flexible-accommodation-section,.membership-section,.park-events) h2 {
+  font-size: clamp(1.9rem, 3vw, 2.55rem);
+  grid-row: span 2;
 }
-
-@media (max-width: 576px) {
-  .about-section {
-    text-align: center;
-    padding: 40px 0;
-  }
-
-  .about-section h1 {
-    font-size: 2rem;
-    letter-spacing: 0.5px;
-  }
-
-  .info-section,
-  .activities-section,
-  .why-visit-section,
-  .flexible-accommodation-section,
-  .membership-section {
-    padding: 40px 0;
-  }
-
-  .about-attraction {
-    padding: 40px 0;
-    margin-bottom: 40px;
-  }
-  
-  .about-attraction h1 {
-    font-size: 1.8rem;
-    margin-bottom: 40px;
-  }
-  
-  .about-attraction-row {
-    margin-top: 30px;
-    margin-bottom: 30px;
-    padding: 20px 10px;
-  }
-  
-  .about-attraction-row img {
-    height: 250px;
-  }
-  
-  .text-col p {
-    font-size: 1rem;
-  }
-  
-  .activities-section p {
-    font-size: 1rem;
-    padding: 15px;
-  }
-  
-  .container {
-    padding: 0 10px;
-  }
-
-  .section-title {
-    font-size: 1.8rem;
-    margin-bottom: 30px;
-  }
-
-  .subsection {
-    padding: 15px;
-  }
-
-  .subsection h3 {
-    font-size: 1.1rem;
-  }
-
-  .qa-item {
-    padding: 15px;
-  }
-
-  .qa-question {
-    font-size: 1.1rem;
-  }
+.about-page .membership-section { background: #e9efe6; }
+.about-page .qa-item + .qa-item, .about-page p + .qa-item {
+  border-top: 1px solid var(--rule);
+  padding-top: 1.35rem;
 }
-
-/* Loading animations */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.about-page .qa-item:not(:last-child) { margin-bottom: 1.35rem; }
+.about-page .park-facilities { background: #fff; }
+.park-facilities .container { columns: 2; column-gap: 4rem; }
+.park-facilities h5 { column-span: all; }
+.park-facilities p { break-inside: avoid; margin-bottom: 1.5rem; }
+.park-facilities strong { color: var(--forest); font-size: 1.16rem; }
+.park-facilities h5 + br, .about-attraction p > br:first-child { display: none; }
+.about-page .about-attraction-row {
+  padding-block: 2.5rem;
+  border-top: 1px solid var(--rule);
 }
-
-.about-attraction-row {
-  animation: fadeInUp 0.6s ease-out;
+.about-attraction-row .col { padding: 0; min-width: 0; }
+.about-page .about-attraction-row:nth-of-type(even) { grid-template-columns: 1fr 44%; }
+.about-page .about-attraction-row img { aspect-ratio: 4 / 3; display: block; }
+.about-page .about-attraction-row h5 { font-size: 2rem; }
+.about-page .about-attraction-row p { margin-bottom: .55rem; }
+.about-attraction .container > img { display: block; width: 100%; height: auto; }
+@media (max-width: 991px) {
+  .about-page .subsections-grid { grid-template-columns: 1fr 1fr; }
+  .park-story { grid-template-columns: 1fr; }
+  .park-story img { position: static; aspect-ratio: 2; height: auto; }
 }
-
-.about-attraction-row:nth-child(even) {
-  animation-delay: 0.1s;
-}
-
-.about-attraction-row:nth-child(odd) {
-  animation-delay: 0.2s;
-}
-
-/* Smooth scrolling enhancement */
-html {
-  scroll-behavior: smooth;
-}
+@media (max-width: 767px) {
+  .about-page { font-size: 1rem; }
+  .about-page :is(.flexible-accommodation-section,.membership-section,.park-events) .container,
+  .about-page .about-attraction-row:nth-of-type(n),
+  .about-page .subsections-grid { grid-template-columns: 1fr; gap: 1.4rem; }
+  .about-page .about-attraction-row:nth-of-type(even) .col:last-child { order: -1; }
+  .park-facilities .container { columns: 1; }
+  .about-page .section-title { margin-bottom: 0; }
 }

@@ -767,3 +767,35 @@
     }
 }
 }
+
+.service-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+.service-grid .home-clickable-card {
+    flex: 0 0 calc((100% - 4rem) / 5);
+    min-width: 0;
+}
+.service-grid .card-body {
+    padding: 1.5rem .75rem;
+}
+.service-grid .price-list-icon {
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+}
+.service-grid .card-title {
+    font-size: 1rem;
+    line-height: 1.4;
+    text-wrap: balance;
+}
+@media (max-width: 991px) {
+    .service-grid .home-clickable-card { flex-basis: calc((100% - 2rem) / 3); }
+}
+@media (max-width: 575px) {
+    .service-grid .home-clickable-card { flex-basis: calc((100% - 1rem) / 2); }
+    .service-grid .price-list-icon { width: 60px; height: 60px; }
+    .service-grid .card-title { font-size: .9rem; }
+}

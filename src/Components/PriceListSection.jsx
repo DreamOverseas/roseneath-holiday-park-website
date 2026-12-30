@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Row, Col, Button, Modal, Image } from 'react-bootstrap';
+import { Card, Button, Modal, Image } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
 import '../Css/Home.css';
 
@@ -8,7 +8,6 @@ const PriceList = () => {
 
     // Price List Sections
     const sections = [
-        { title: 'dining', content: 'diningDetails', icon: '/Icons/dining.png' },
         { title: 'retail', content: 'retailDetails', icon: '/Icons/retail.png' },
         { title: 'education', content: 'educationDetails', icon: '/Icons/training.png' },
         { title: 'facilities', content: 'facilitiesDetails', icon: '/Icons/facility.png' },
@@ -32,21 +31,19 @@ const PriceList = () => {
 
     return (
         <div className="container mt-5">
-            <Row>
-                {sections.map((section, index) => (
-                    <Col md={4} className="mb-4" key={index}>
-                        <Card 
-                            onClick={() => handleShowModal(section.content)}
-                            className="home-clickable-card text-center d-flex flex-column justify-content-center align-items-center"
-                        >
-                            <Card.Body>
-                                <Image src={section.icon} alt='Service:' className='price-list-icon' />
-                                <Card.Title>{t(section.title)}</Card.Title>
-                            </Card.Body>
-                        </Card>
-                    </Col>
+            <div className="service-grid">
+                {sections.map(section => (
+                    <Card as="button" type="button" key={section.title}
+                        onClick={() => handleShowModal(section.content)}
+                        className="home-clickable-card text-center d-flex flex-column justify-content-center align-items-center"
+                    >
+                        <Card.Body>
+                            <Image src={section.icon} alt='' className='price-list-icon' />
+                            <Card.Title>{t(section.title)}</Card.Title>
+                        </Card.Body>
+                    </Card>
                 ))}
-            </Row>
+            </div>
 
             {/* Modal for Section Details */}
             <Modal
